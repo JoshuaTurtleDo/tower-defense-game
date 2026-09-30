@@ -2,6 +2,14 @@
 
 A medieval tower-defense game for iPhone, iPad, Windows, and web browsers. The battlefield is rendered as a fully lit 3D low-poly diorama using WebGL and a local copy of Three.js. The iOS app uses Apple's WKWebView, Electron provides the Windows desktop application, and the editable game remains ordinary HTML, CSS, and JavaScript.
 
+## Continuing in a new chat
+
+Open the existing project folder and ask the next assistant to read `AGENTS.md`, this README's relevant sections, and `js/game/README.md`. The owner wants the assistant to implement changes and manage routine Git work, using `main` unless asked otherwise. A push request includes writing a descriptive commit message and pushing the intended changes; otherwise, suggest a GitHub checkpoint after substantial work without publishing automatically.
+
+Use current source definitions as the authority for balance. Most tower, enemy, wave, and event data is in `js/game/content.js`; shared economy and tile constants are in `js/game/config.js`. One tile currently equals 80 game units. Displayed combat stats can include upgrades, relics, and permanent passive bonuses.
+
+The current visual direction is the established low-poly diorama, dark-green background, and illustrated defense icons. A larger graphics overhaul was reverted, but the icons were deliberately retained. Decorative colored point lights and emissive material glow are now disabled; environment lighting and shadows remain. Colored flames, lasers, magic shapes, and status indicators still show attacks and effects.
+
 ## Run on an iPhone
 
 1. Install Xcode on a Mac and connect the iPhone by cable (or enable wireless development in Xcode).
@@ -40,7 +48,9 @@ The **Passive Tree** is available from the opening screen and from every victory
 - **Sapphire:** awarded for each set of 10 consecutive waves cleared without losing keep health.
 - **Emerald:** a deliberately scarce reward: one is granted for completing the 40-wave campaign.
 
-After a run ends, the results screen shows the three resource icons and the amounts earned. Open **Passive Tree** there (or from the title screen) to spend those resources and permanently strengthen future defenses. Upgrade nodes are compact cards: hover or focus one to see its full effect, cost, and unlock requirement. The tree canvas has its own wheel-scrolling viewport so it never changes the battlefield camera zoom.
+After a run ends, the results screen shows the three resource icons and the amounts earned. Open **Passive Tree** there (or from the title screen) to spend those resources and permanently strengthen future defenses. Upgrade nodes are compact squares: hover or focus one to see its full effect, cost, and unlock requirement in a floating tooltip. On touch screens, the first tap previews the node and a second tap purchases it. The tree canvas has its own wheel-scrolling viewport so it never changes the battlefield camera zoom.
+
+The gold **← Return** button sits near the top right of the Passive Tree panel. Keep it prominent and accessible when changing the header or responsive layout. Permanent progression, discoveries, and settings are local to the browser/app storage; preserving that storage is essential, and GitHub backs up the project source rather than those player saves.
 
 ## Wave events
 
@@ -93,19 +103,24 @@ Defeated enemies break into creature-colored block debris. The pieces tumble ont
 
 ## Tower roles
 
-- **Royal Cannon:** costs 200 gold and fires an iron cannonball every 2.5 seconds at enemies up to three tiles away. Its blast deals 60 base physical damage to every enemy within a 1-tile radius, growing by 0.1 tile with each upgrade. Standard upgrades increase its stats; relics and Tiny Castle bonuses also apply.
-- **Royal Archers:** three ground-standing archers deal 16.8 base physical damage per arrow while firing a rapid one-two-three volley at a single target. Their final upgrade permanently chooses the Riflemen path, which deals about 95.46 damage per shot, or the Slingshooter path, which deals 120 area damage per rock.
-- **Royal Wizard:** costs 130 gold and deals 35 base magic area damage, making it especially effective against physically resistant troops. Its discounted upgrades cost 164 gold for level 2 and 228 gold for the final path choice. The Arcane final path deals 20% more primary damage.
-- **Royal Ballista:** expensive, slow, very long-ranged heavy damage. Its discounted upgrades cost 202 gold for level 2 and 281 gold for its permanent level-three choice.
+Combat defenses now have five levels. Levels 2, 3, and 4 are normal stat upgrades; a defense with specialization paths makes its permanent choice when upgrading from level 4 to level 5. The first upgrade keeps its established price, then every successive upgrade costs 55% more than the previous step. This exponential curve makes late upgrades meaningful purchases even after waves 20–40 begin yielding much more enemy gold. The Tiny Castle and Gold Mine retain their separate support/economy progression.
+
+- **Royal Cannon:** costs 200 gold and fires an iron cannonball every 2.5 seconds with a base range of 128 units (1.6 tiles), matching the Royal Wizard. Its blast deals 60 base physical damage within a 1-tile radius. Its normal upgrades cost 280, 434, and 673 gold and expand the blast by 0.1 tile each time. At level 4, choose one permanent level-five path below. Relics and Tiny Castle bonuses apply to both paths.
+  - **Royal Mortar (1,303 gold):** an upward-facing mortar fires a slow shell that rises and falls over 2.2 seconds. Each shot deals 800 physical damage throughout a 2.5-tile blast radius, with a 3-tile targeting range and five seconds between shots. The shell follows a living target's position and lands at its last known location if that target dies or escapes.
+  - **Golden Cannon (1,564 gold):** a completely gold cannon with angular mineral facets and golden ammunition. It deals 435 physical damage every 1.6 seconds, with a 2.2-tile targeting range and 1.3-tile blast radius. These stats exceed a normal level-five Cannon; all listed values precede external bonuses.
+- **Royal Archers:** three ground-standing archers deal 16.8 base physical damage per arrow while firing a rapid one-two-three volley at a single target. Their level-five upgrade permanently chooses the high-damage Riflemen path or the 120-area-damage Slingshooter path.
+- **Royal Wizard:** costs 130 gold and deals 35 base magic area damage, making it especially effective against physically resistant troops. Its discounted upgrade sequence costs 164, 254, 394, and 610 gold. The Arcane level-five path deals 20% more primary damage.
+- **Royal Ballista:** expensive, slow, very long-ranged heavy damage. Its discounted upgrades cost 202, 312, 484, and 751 gold, with the last purchase choosing a permanent path.
   - **Flame Bazooka:** retains the Royal Ballista's wooden frame and crossbow silhouette, but wreathes its limbs and loaded ammunition in animated flame. It fires burning greatbolts; each hit ignites its target for two seconds, dealing another 50% of the initial damage over that duration. Repeated hits create independent burns.
-  - **Zeus's Bow:** launches 350-damage lightning bolts that stun for 0.2 seconds and shock targets for three seconds. Shocked enemies take 10% increased damage from all sources.
+  - **Zeus's Bow:** launches roughly 841-damage lightning bolts that stun for 0.2 seconds and shock targets for three seconds. Shocked enemies take 10% increased damage from all sources.
+- **Medieval Knight:** costs 150 gold and stands at the same size as the Royal Wizard. Its bulky plate armor, closed great-helm, heraldic shield, and crimson mantle give it a distinct silhouette from Barracks troops. It swings its sword at the nearest enemy within 1.25 tiles, dealing 68 base physical damage (a Goblin has 48 base health, so this clears it in one hit with 20 damage to spare). At the final upgrade, **Runeblade Knight** keeps the physical strike and adds magic damage equal to 50% of that strike with a translucent purple crystal blade; **Swordthrower** instead throws a visibly longer sword like a spear at enemies up to three tiles away.
 - **Royal Barracks:** deploys two small knights to the nearest road. Knights block enemies, fight in melee, take damage, and respawn after eight seconds. Level 2 adds a third knight; the final upgrade permanently chooses the Gravestone or Gladiator path.
 - **Stoneback Ogre:** a 150-gold single-target living tower with 200 base physical damage that grabs one non-boss enemy, pulls it into its hands, and throws it backward along the road. Its final upgrade permanently chooses between becoming Togga's Strongest Warrior or a StoneThrow Ogre.
 - **Dread Ghost:** a spectral living defense that fears one enemy at level 1, adding one more target with each upgrade. Feared enemies turn around, disengage from barracks knights, and retrace the road for exactly two seconds. Afterward, normal enemies resist further fear for four seconds and bosses or mini-bosses resist it for eight seconds, even from other Ghosts. Its 3.8-second base recovery matches the Stoneback Ogre, while upgrades improve its range, recovery time, and fear count. Equipping the orange Unique **Umbral Form** transforms it into a larger, purple, horned Umbral Horror. Its normal fear becomes four-second possession: affected non-boss enemies stop marching and attack the nearest unpossessed monster with their own physical damage until possession expires or they die. Bosses and event mini-bosses cannot be possessed, so Umbral Form briefly fears them for one second instead.
 - **Boss summons:** this ability begins with the wave-20 Headless Horseman. From wave 20 onward, wave bosses and event mini-bosses periodically summon five miniature copies every 15 seconds. These copies use the boss's model at a smaller scale, have 2% of its health and 5% of its damage, grant no gold when defeated, and cause no Keep damage if they reach the castle.
-- **Alien UFO:** a 700-gold hovering magical defense that rapidly fires bright green laser bolts. It deals 24 base damage every 0.3 seconds at 185 range and follows the standard three-level upgrade curve.
+- **Alien UFO:** a 700-gold hovering magical defense that rapidly fires bright green laser bolts. It deals 24 base damage every 0.3 seconds at 185 range and follows the standard five-level combat upgrade curve.
 - **Tiny Castle:** a 600-gold support defense that empowers combat defenses within a 2-tile radius. Affected defenses gain 20% damage, 20% range, and 20% attack speed. The aura does not stack when a defense is within range of more than one Tiny Castle.
-- **Crimson Vampire:** a 175-gold focused single-target magical attacker whose damage is set to 60% of its previous balance. Each strike drains blood from the foremost enemy in range, shown as a stream of glowing crimson cubes flowing from the victim into the Vampire. Its final upgrade permanently chooses the Bloodstorm or Nightspawn path. Equipping the Unique **Dracula's Cloak** transforms it into a larger, orange-lit Dracula Vampire dealing triple the damage of an otherwise max-level Vampire. Every eight seconds it turns the nearest five enemies into animated bats for five seconds; bat-form enemies take 30% increased damage from every source, then return to their normal models and defenses. Dracula retains the Vampire's chosen final path: Bloodstorm continues draining five enemies at once, while Nightspawn continues raising slain enemies as Vampire Minions.
+- **Crimson Vampire:** a 175-gold focused single-target magical attacker with 72 base damage. Each strike drains blood from the foremost enemy in range, shown as a stream of crimson cubes flowing from the victim into the Vampire. Its final upgrade permanently chooses the Bloodstorm or Nightspawn path. Equipping the Unique **Dracula's Cloak** transforms it into a larger, orange-accented Dracula Vampire dealing triple the damage of an otherwise max-level Vampire. Every eight seconds it turns the nearest five enemies into animated bats for five seconds; bat-form enemies take 30% increased damage from every source, then return to their normal models and defenses. Dracula retains the Vampire's chosen final path: Bloodstorm continues draining five enemies at once, while Nightspawn continues raising slain enemies as Vampire Minions.
 - **Gold Mine:** a non-combat economy building. Hire up to three visible workers; each worker produces 15 gold when a wave is cleared, for a maximum payout of 45 gold per round. Once fully staffed, it can be permanently converted into a Treasure Cove.
 - **Treasure Cove:** replaces the mine's gold production with relic excavation. After each cleared wave, its three workers have a 50% chance to uncover one random Common relic and place it directly into the Relic Satchel. Rare and Epic relics remain exclusive to Event Merchants. A Fortune Ring increases the excavation chance to 60%.
 
@@ -117,32 +132,32 @@ Every visible pine tree occupies and blocks its underlying grass tile. Left-clic
 
 Enemy defeat rewards pay 34.5% of their listed values, which is 15% more gold than the previous 30% rate. Fractional gold is carried forward internally and paid as whole gold later, so the displayed balance never contains decimals. Gold Mines pay a separate 15 gold per worker when each wave is cleared, and wave-clear bonuses remain at their original full value.
 
-At level 2, each Stoneback Ogre gains a permanent final-upgrade choice:
+At level 4, each Stoneback Ogre gains a permanent level-five choice:
 
-- **Togga's Strongest Warrior:** replaces the stationary Ogre with a fully armored 900-health frontline warrior and leaves a rally marker on his tile. Togga can hold up to ten enemies at once and pounds as many as six of them for 500 base physical damage every three seconds, stunning survivors for one second. At 450 health he retreats to his tile, recovers there for six seconds, and returns with full health. If killed, he respawns after fifteen seconds. He also returns to his tile between waves.
-- **StoneThrow Ogre:** remains on its tile beside a replenishing rock pile and throws an overhead boulder every three seconds. The directly struck monster takes 400 base physical damage, while every other enemy within a one-tile radius takes 250 base physical damage. A fresh rock reappears beside the Ogre after each throw.
+- **Togga's Strongest Warrior:** replaces the stationary Ogre with a fully armored 900-health frontline warrior and leaves a rally marker on his tile. Togga can hold up to ten enemies at once and pounds as many as six of them for 1,200 base physical damage every three seconds, stunning survivors for one second. At 450 health he retreats to his tile, recovers there for six seconds, and returns with full health. If killed, he respawns after fifteen seconds. He also returns to his tile between waves.
+- **StoneThrow Ogre:** remains on its tile beside a replenishing rock pile and throws an overhead boulder every three seconds. The directly struck monster takes 960 base physical damage, while every other enemy within a one-tile radius takes 600 base physical damage. A fresh rock reappears beside the Ogre after each throw.
 
-At level 2, each Royal Wizard gains a permanent final-upgrade choice:
+At level 4, each Royal Wizard gains a permanent level-five choice:
 
 - **Arcane Path:** deals 20% increased primary magic damage. The initial projectile then chains for five secondary hits, jumping no farther than half a tile each time and dealing 20% of the primary hit's raw damage per hit. It prefers new enemies, but can bounce back and forth between reachable enemies to finish all five hits.
 - **Frost Path:** turns the Wizard's robes and hat icy blue, trades some damage for a one-tile-radius blast, and slows every surviving enemy caught in the blast by 38% for 2.75 seconds.
 
-At level 2, each Royal Barracks also gains a permanent final-upgrade choice:
+At level 4, each Royal Barracks also gains a permanent level-five choice:
 
-- **Gravestone Path:** replaces the barracks and knights with a glowing grave marker. It raises one expendable Zombie every four seconds until eight are active; fallen Zombies must be raised again through the same timer. Its 360-gold **Evolved Boomers** upgrade makes every fallen Zombie explode for 150 base physical damage in a 0.5-tile radius. Bright toxic-green cube splashes fly toward nearby enemies and remain on the ground for five seconds.
+- **Gravestone Path:** replaces the barracks and knights with a grave marker and green spectral details. It raises one expendable Zombie every four seconds until eight are active; fallen Zombies must be raised again through the same timer. Its 360-gold **Evolved Boomers** upgrade makes every fallen Zombie explode for 150 base physical damage in a 0.5-tile radius. Bright toxic-green cube splashes fly toward nearby enemies and remain on the ground for five seconds.
 - **Gladiator Path:** replaces the knight squad with exactly three elite Gladiators. They have substantially more health and physical damage, move faster, and respawn ten seconds after defeat.
 
-At level 2, each Royal Archer squad gains a permanent final-upgrade choice:
+At level 4, each Royal Archer squad gains a permanent level-five choice:
 
 - **Riflemen Path:** equips all three troops with rifles. They continue firing in a coordinated one-two-three sequence, dealing substantially more physical damage per shot but taking much longer to reload between volleys.
 - **Slingshooters Path:** replaces the bows with a large crew-operated slingshot. All three troops load and release one heavy rock that travels more slowly and damages every enemy within a 72-unit blast radius.
 
-At level 2, each Crimson Vampire gains a permanent final-upgrade choice:
+At level 4, each Crimson Vampire gains a permanent level-five choice:
 
 - **Bloodstorm Path:** expands each blood drain to strike as many as five enemies at the same time.
 - **Nightspawn Path:** keeps the single-target drain, but every enemy personally killed by the Vampire rises where it fell as a disposable Vampire Minion. Each minion has exactly 300 health, deals 90 physical damage per hit, moves and blocks like a Barracks troop, does not respawn after being slain, and dissolves when the current wave ends.
 
-At level 2, each Alien UFO gains a permanent final-upgrade choice:
+At level 4, each Alien UFO gains a permanent level-five choice:
 
 - **Twin Laser Path:** keeps the rapid fire and adds a second beam to every attack. The new beam is bright red, while the original remains green.
 - **Massive Beam Path:** replaces rapid fire with one much larger laser that deals roughly 3.3× the upgraded damage and hits every enemy within a 105-unit area around its target.
@@ -161,6 +176,19 @@ At level 2, each Alien UFO gains a permanent final-upgrade choice:
 - `scripts/build-icon.mjs` converts the icon artwork into Windows `.ico` format.
 - `package.json` records the game dependencies and desktop development commands.
 
-## Good next additions
+## Handoff notes and future work
 
-Future versions could add sound and music, a campaign map, more levels and tower branches, heroes and spells, enemy resistances, a save system, and original illustrated art.
+At the September 11, 2026 handoff, the last confirmed GitHub checkpoint was `6d658f7` (cannon, Thief Leader, randomized events, and lighting changes), following `e141d2b` (iOS port update). Later work added the prominent Passive Tree Return button, Royal Mortar/Golden Cannon paths, five-level exponential upgrade progression, path rebalance, and subsequent defense features. This is historical context only; use `git status` and history for the live repository state.
+
+The latest full Electron smoke run passed on September 30, 2026, including checks for the Knight's two upgrade paths and upright sword. The Return button and new Cannon models were also captured successfully at desktop size; the Return button still needs a dedicated small/touch viewport visual check.
+
+Before the next iOS release, review `scripts/sync-ios-web.mjs`: it currently copies `js/game/` but omits `js/rendering/`, even though `index.html` references `js/rendering/defense-icons.js`. Correct the sync coverage and verify the resulting offline bundle when doing iOS work. Do not edit duplicate bundled game files as the canonical implementation. Desktop smoke tests do not validate an Xcode build or device layout.
+
+When extending existing systems, preserve these distinctions:
+
+- Campaign bosses cause instant defeat on reaching the keep; event mini-bosses have ordinary keep damage. Miniature boss summons and escaped Merchants cause no keep loss. Summons start at wave 20, cannot recursively summon, and award no gold.
+- Event templates in `waveEvents` are selected through the run's shuffled `eventOrder`; their numeric keys no longer fix which theme occurs on a specific wave. Keep previews, event bosses, and Merchant shop gating tied to the selected event.
+- A Merchant's death earns a shop only after its event boss is defeated. Shops have five offers and allow one purchase; favour controls future rarity. Treasure Coves excavate Common relics at wave clear.
+- Mine income is paid at wave clear, and permanent Ruby/Sapphire/Emerald rewards are paid at victory/defeat. Preserve the separation between per-run resources and saved progression.
+
+Possible future additions include sound/music, more maps, and an explicit in-progress save/resume feature. These are optional ideas for a future request. Enemy resistances, illustrated defense icons, and persistent passive progression already exist.

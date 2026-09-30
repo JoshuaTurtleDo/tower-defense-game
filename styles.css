@@ -85,6 +85,8 @@ h1 { margin: 0; font-family: Georgia, serif; font-size: clamp(25px, 3vw, 36px); 
 .ballista-emblem { color: #e5bc81; background: #49362b; }
 .cannon-emblem { color: #ffd195; background: #3d4147; }
 .barracks-emblem { color: #d6e1e6; background: #394956; }
+.knight-emblem { color: #e2d7b8; background: #48463e; }
+.knight-path-action { color: #f0e9ff; border-color: rgba(172,137,230,.55); background: linear-gradient(110deg, #514070, #293247); }
 .ogre-emblem { color: #e6d89b; background: #504a2f; }
 .ghost-emblem { color: #b8fff1; background: #294b4d; box-shadow: inset 0 0 0 2px rgba(0,0,0,.18), 0 0 11px rgba(119,226,208,.3); }
 .ufo-emblem { color: #74ff92; background: radial-gradient(circle, #284c3a, #18252b); box-shadow: inset 0 0 0 2px rgba(0,0,0,.18), 0 0 13px rgba(82,255,120,.36); }
@@ -172,6 +174,8 @@ h1 { margin: 0; font-family: Georgia, serif; font-size: clamp(25px, 3vw, 36px); 
 .stat-list { margin-bottom: 15px; border-top: 1px solid var(--line); }
 .stat-list > div { display: flex; justify-content: space-between; padding: 10px 2px; border-bottom: 1px solid var(--line); font-size: 12px; }
 .stat-list span { color: var(--muted); }
+#specialStatRow:not(.hidden) { display: block; }
+#specialStatRow strong { display: block; margin-top: 4px; text-align: left; line-height: 1.4; }
 .damage-type { padding: 2px 7px; border-radius: 10px; font-size: 10px; letter-spacing: .04em; }
 .damage-type.physical { color: #f1d29c; background: rgba(151,102,46,.28); border: 1px solid rgba(219,164,86,.35); }
 .damage-type.magic { color: #ddc8ff; background: rgba(112,72,167,.3); border: 1px solid rgba(174,132,235,.4); }
@@ -222,13 +226,16 @@ kbd { padding: 1px 4px; border: 1px solid #5b554b; border-radius: 3px; backgroun
 .passive-resource.ruby i, .node-cost.ruby { color: #ff707b; }
 
 .passive-tree-modal { z-index: 21; background: rgba(5,10,7,.93); }
-.passive-tree-card { width: min(1120px, 100%); max-height: calc(100vh - 30px); display: flex; flex-direction: column; padding: 25px; overflow: hidden; background: radial-gradient(circle at 50% 50%, rgba(75,106,62,.18), transparent 30rem), linear-gradient(145deg, #263b2b, #0d1811 72%); border: 1px solid #c39844; border-radius: 9px; box-shadow: inset 0 1px rgba(255,229,157,.09), 0 25px 85px #000; }
+.passive-tree-card { position: relative; width: min(1120px, 100%); max-height: calc(100vh - 30px); display: flex; flex-direction: column; padding: 25px; overflow: hidden; background: radial-gradient(circle at 50% 50%, rgba(75,106,62,.18), transparent 30rem), linear-gradient(145deg, #263b2b, #0d1811 72%); border: 1px solid #c39844; border-radius: 9px; box-shadow: inset 0 1px rgba(255,229,157,.09), 0 25px 85px #000; }
+.passive-tree-card #closePassiveTreeButton { position: absolute; top: 80px; right: 25px; z-index: 5; width: auto; min-width: 126px; min-height: 38px; margin: 0; padding: 8px 18px; color: #211608; border-color: #f2d27b; background: linear-gradient(145deg, #f2d27b, #c7892f); box-shadow: inset 0 1px rgba(255,255,255,.46), 0 4px 14px rgba(0,0,0,.48); font-size: 10px; letter-spacing: .1em; }
+.passive-tree-card #closePassiveTreeButton::before { content: "←"; margin-right: 8px; font-size: 14px; }
+.passive-tree-card #closePassiveTreeButton:hover { border-color: #fff1ba; background: linear-gradient(145deg, #ffe7a0, #d99a3c); transform: translateY(-1px); }
 .passive-tree-heading { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; }
 .passive-tree-heading-icon { width: 56px; height: 56px; display: grid; place-items: center; border: 1px solid #d2aa53; border-radius: 50%; color: #ffe18c; background: #3d3520; box-shadow: 0 0 18px rgba(231,193,92,.16); font-size: 28px; }
 .passive-tree-heading h2 { margin: 0; font-family: Georgia, serif; font-size: 31px; font-weight: 500; }
 .passive-tree-heading p:not(.panel-kicker) { margin: 3px 0 0; color: #a99e88; font-size: 10px; }
 .passive-tree-progress { padding: 8px 11px; color: #f0cc72; border: 1px solid rgba(219,177,75,.35); border-radius: 14px; background: rgba(16,25,18,.7); font-size: 9px; text-transform: uppercase; letter-spacing: .08em; }
-.passive-tree-copy { margin: 14px 0 8px; padding: 8px 11px; color: #a99e88; border-left: 2px solid #9b7637; background: rgba(13,22,16,.45); font-size: 9px; line-height: 1.45; }
+.passive-tree-copy { margin: 14px 0 8px; padding: 8px 155px 8px 11px; color: #a99e88; border-left: 2px solid #9b7637; background: rgba(13,22,16,.45); font-size: 9px; line-height: 1.45; }
 .passive-tree-stage { position: relative; min-height: clamp(420px, 58vh, 550px); flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; border: 1px solid rgba(194,157,76,.17); border-radius: 7px; background: radial-gradient(circle at 50% 50%, rgba(208,170,72,.08), transparent 12rem), rgba(7,14,10,.25); }
 .passive-tree-canvas { position: relative; width: 100%; min-width: 980px; height: 680px; }
 .passive-tree-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -237,23 +244,21 @@ kbd { padding: 1px 4px; border: 1px solid #5b554b; border-radius: 3px; backgroun
 .passive-tree-core span { font-size: 25px; }
 .passive-tree-core strong { font: 700 11px/1.1 Georgia, serif; }
 .passive-tree-core small { color: #c7b987; font-size: 8px; text-transform: uppercase; letter-spacing: .1em; }
-.passive-branch { position: absolute; z-index: 3; width: 155px; padding: 6px; transform: translate(-50%, -50%); border: 1px solid rgba(197,160,77,.25); border-radius: 6px; background: rgba(16,29,19,.88); box-shadow: 0 5px 14px rgba(0,0,0,.28); }
+.passive-branch { position: absolute; z-index: 3; width: 164px; padding: 7px; transform: translate(-50%, -50%); border: 1px solid rgba(197,160,77,.25); border-radius: 6px; background: rgba(16,29,19,.88); box-shadow: 0 5px 14px rgba(0,0,0,.28); }
 .passive-branch h3 { margin: 0; color: #e5ca82; font: 700 11px/1.1 Georgia, serif; text-align: center; }
 .passive-branch > small { display: block; margin-top: 3px; color: #8f9b82; font-size: 7px; text-align: center; text-transform: uppercase; letter-spacing: .06em; }
-.passive-node-list { display: grid; gap: 4px; margin-top: 6px; }
-.passive-node { min-height: 49px; display: grid; grid-template-columns: 22px 1fr; grid-template-rows: auto auto; column-gap: 6px; align-items: center; padding: 6px; color: #e8dfc8; text-align: left; border: 1px solid #6f6039; border-radius: 7px; background: linear-gradient(145deg, rgba(72,86,52,.72), rgba(14,26,17,.95)); box-shadow: inset 0 1px rgba(255,231,164,.07), 0 3px 8px rgba(0,0,0,.28); cursor: pointer; }
-.passive-node:hover:not(:disabled) { border-color: #efd078; background: linear-gradient(135deg, rgba(117,91,41,.68), rgba(25,42,24,.92)); transform: translateY(-1px); }
-.passive-node:disabled { cursor: default; }
-.passive-node b { grid-row: 1 / span 2; width: 18px; height: 18px; display: grid; place-items: center; border: 1px solid #806d3d; border-radius: 50%; color: #e6c86f; background: #2c2819; font-size: 10px; }
-.passive-node > span { overflow: hidden; color: #f0d995; font: 700 9px/1.1 Georgia, serif; text-overflow: ellipsis; white-space: nowrap; }
-.passive-node em { overflow: hidden; color: #b3bba4; font-size: 7px; font-style: normal; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
-.passive-node > small { grid-column: 1 / span 2; min-height: 10px; margin-top: 3px; color: #d4b66f; font-size: 7px; line-height: 1.15; }
+.passive-node-list { display: flex; justify-content: center; gap: 7px; margin-top: 7px; }
+.passive-node { width: 42px; height: 42px; min-width: 42px; display: grid; place-items: center; padding: 0; color: #e8dfc8; border: 1px solid #6f6039; border-radius: 6px; background: linear-gradient(145deg, rgba(72,86,52,.72), rgba(14,26,17,.95)); box-shadow: inset 0 1px rgba(255,231,164,.07), 0 3px 8px rgba(0,0,0,.28); cursor: pointer; transition: border-color .12s ease, background .12s ease, transform .12s ease, box-shadow .12s ease; }
+.passive-node:hover, .passive-node:focus-visible { outline: none; border-color: #efd078; background: linear-gradient(135deg, rgba(117,91,41,.68), rgba(25,42,24,.92)); box-shadow: inset 0 1px rgba(255,241,196,.12), 0 0 0 2px rgba(239,208,120,.14), 0 5px 12px rgba(0,0,0,.35); transform: translateY(-2px); }
+.passive-node b { width: 25px; height: 25px; display: grid; place-items: center; border: 1px solid #806d3d; border-radius: 50%; color: #e6c86f; background: #2c2819; font-size: 11px; }
+.passive-node.locked { opacity: .62; filter: saturate(.65); }
+.passive-node.locked:hover, .passive-node.locked:focus-visible { opacity: .9; }
 .passive-node.purchased { border-color: #6da47f; background: linear-gradient(135deg, rgba(49,102,64,.72), rgba(14,35,21,.92)); }
 .passive-node.purchased b { color: #8ff0b5; border-color: #5cb27a; background: #1b4830; }
 .passive-node.special { border-color: #bc7136; background: linear-gradient(135deg, rgba(104,57,27,.72), rgba(35,20,14,.92)); }
 .passive-node.special b { color: #ffb468; border-color: #d27b38; background: #542915; }
 .node-cost { margin-right: 4px; font-weight: 800; }
-.passive-node-tooltip { margin: 8px 0 0; padding: 9px 12px; color: #d9d1bb; border: 1px solid rgba(222,177,76,.42); border-radius: 6px; background: rgba(12,23,15,.86); box-shadow: inset 0 1px rgba(255,233,171,.06); font-size: 9px; line-height: 1.35; }
+.passive-node-tooltip { position: fixed; left: 50%; bottom: 18px; z-index: 40; width: min(280px, calc(100vw - 24px)); padding: 11px 13px; color: #d9d1bb; border: 1px solid rgba(222,177,76,.62); border-radius: 6px; background: rgba(12,23,15,.97); box-shadow: inset 0 1px rgba(255,233,171,.06), 0 10px 28px rgba(0,0,0,.62); font-size: 9px; line-height: 1.4; pointer-events: none; transform: translateX(-50%); }
 .passive-node-tooltip strong { display: block; margin-bottom: 2px; color: #f0cf7b; font: 700 12px/1.15 Georgia, serif; }
 .passive-node-tooltip p { margin: 0; color: #c5c2ad; }
 .passive-node-tooltip small { display: block; margin-top: 4px; color: #9ca78d; font-size: 8px; }
@@ -435,6 +440,8 @@ kbd { padding: 1px 4px; border: 1px solid #5b554b; border-radius: 3px; backgroun
   .monster-index-grid { grid-template-columns: 1fr; }
   .passive-tree-modal { align-items: start; overflow-y: auto; }
   .passive-tree-card { width: min(940px, 100%); min-height: 0; padding: 18px; }
+  .passive-tree-card #closePassiveTreeButton { top: 68px; right: 18px; min-width: 112px; padding: 7px 12px; }
+  .passive-tree-copy { padding-right: 132px; }
   .passive-resource-list { gap: 5px; }
   .passive-resource-list .passive-resource { padding: 7px 5px; }
   .passive-tree-stage { min-height: 500px; }

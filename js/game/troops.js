@@ -23,7 +23,7 @@ function ensureRallyIndex(tower) {
 }
 
 function knightMaxHp(tower) {
-  const baseHp = tower.specialization === "graveyard" ? 90 : tower.specialization === "gladiators" ? 240 : 72 * Math.pow(1.5, tower.level - 1);
+  const baseHp = tower.specialization === "graveyard" ? 90 : tower.specialization === "gladiators" ? 540 : 72 * Math.pow(1.5, tower.level - 1);
   return Math.round(baseHp * relicMultiplier(tower, "troopHealth") * passiveTowerMultiplier(tower, "troopHealth"));
 }
 

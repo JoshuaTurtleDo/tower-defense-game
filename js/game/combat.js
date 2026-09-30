@@ -13,7 +13,7 @@ function fireProjectile(tower, target, stats, archerIndex = null, overrides = {}
   const projectileColor = overrides.color || (lightningBallista ? "#78d8ff" : flamingBallista ? "#ff7429" : tower.type === "mage" && tower.specialization === "frost" ? "#8fe8f4" : base.color);
   let variant = null;
   if (tower.type === "cannon") {
-    variant = "cannonball";
+    variant = tower.specialization === "mortar" ? "mortarShell" : tower.specialization === "golden" ? "goldenCannonball" : "cannonball";
     tower.cannonFiredAt = performance.now();
     burst(tower.x + Math.cos(tower.angle) * 25, tower.y + Math.sin(tower.angle) * 25, "#ffd47a", 7);
   }
@@ -45,8 +45,13 @@ function fireProjectile(tower, target, stats, archerIndex = null, overrides = {}
     splash: overrides.splash ?? stats.splash,
     splashDamage: overrides.splashDamage ?? (tower.type === "cannon" ? stats.damage : undefined),
     speed: overrides.speed || stats.projectileSpeed || base.projectileSpeed,
-    color: projectileColor,
+    color: variant === "goldenCannonball" ? "#edc34d" : variant === "mortarShell" ? "#a9a699" : projectileColor,
     variant,
+    ...(variant === "mortarShell" ? {
+      originX, originY, impactX: target.x, impactY: target.y,
+      flightElapsed: 0, flightDuration: cannonPaths.mortar.flightDuration,
+      height: .6, arcHeight: cannonPaths.mortar.arcHeight
+    } : {}),
     dead: false
   });
 }
@@ -121,6 +126,9 @@ function hitEnemy(projectile, target) {
     } else if (projectile.variant === "lightningBolt") {
       burst(target.x, target.y, "#78d8ff", 14);
       burst(target.x, target.y, "#fff4a8", 7);
+    } else if (projectile.variant === "knightSpear") {
+      burst(target.x, target.y, "#dce8ef", 9);
+      burst(target.x, target.y, "#9baebe", 5);
     } else {
       burst(target.x, target.y, projectile.color, 4);
     }

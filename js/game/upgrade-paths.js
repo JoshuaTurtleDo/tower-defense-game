@@ -2,9 +2,25 @@
 
 // Permanent defense specialization choices and defense selling.
 
+function chooseCannonPath(pathKey) {
+  const tower = state.selectedTower;
+  const path = cannonPaths[pathKey];
+  const cost = cannonPathCost(tower, pathKey);
+  if (!path || cost === null || state.gold < cost) return;
+  state.gold -= cost;
+  tower.spent += cost;
+  tower.level = MAX_COMBAT_TOWER_LEVEL;
+  tower.specialization = pathKey;
+  tower.cooldown = 0;
+  burst(tower.x, tower.y, pathKey === "golden" ? "#edc34d" : "#b7b5a6", 24);
+  showAnnouncement(`${path.name} unlocked`);
+  showInspectPanel(tower);
+  updateUI();
+}
+
 function chooseGravestonePath() {
   const tower = state.selectedTower;
-  if (!tower || tower.type !== "barracks" || tower.level !== 2) return;
+  if (!tower || tower.type !== "barracks" || tower.level !== SPECIALIZATION_CHOICE_LEVEL) return;
   const cost = upgradeCost(tower);
   if (cost === null || state.gold < cost) return;
   state.gold -= cost;
@@ -20,7 +36,7 @@ function chooseGravestonePath() {
 }
 
 function evolvedBoomersCost(tower) {
-  if (!tower || tower.type !== "barracks" || tower.specialization !== "graveyard" || tower.level !== 3 || tower.evolvedBoomers) return null;
+  if (!tower || tower.type !== "barracks" || tower.specialization !== "graveyard" || tower.level !== MAX_COMBAT_TOWER_LEVEL || tower.evolvedBoomers) return null;
   return towerTypes.barracks.evolvedBoomersCost;
 }
 
@@ -39,7 +55,7 @@ function upgradeEvolvedBoomers() {
 }
 function chooseFrostPath() {
   const tower = state.selectedTower;
-  if (!tower || tower.type !== "mage" || tower.level !== 2) return;
+  if (!tower || tower.type !== "mage" || tower.level !== SPECIALIZATION_CHOICE_LEVEL) return;
   const cost = upgradeCost(tower);
   if (cost === null || state.gold < cost) return;
   state.gold -= cost;
@@ -54,7 +70,7 @@ function chooseFrostPath() {
 
 function chooseNightspawnPath() {
   const tower = state.selectedTower;
-  if (!tower || tower.type !== "vampire" || tower.level !== 2) return;
+  if (!tower || tower.type !== "vampire" || tower.level !== SPECIALIZATION_CHOICE_LEVEL) return;
   const cost = upgradeCost(tower);
   if (cost === null || state.gold < cost) return;
   state.gold -= cost;
@@ -69,7 +85,7 @@ function chooseNightspawnPath() {
 
 function chooseSlingshooterPath() {
   const tower = state.selectedTower;
-  if (!tower || tower.type !== "archer" || tower.level !== 2) return;
+  if (!tower || tower.type !== "archer" || tower.level !== SPECIALIZATION_CHOICE_LEVEL) return;
   const cost = upgradeCost(tower);
   if (cost === null || state.gold < cost) return;
   state.gold -= cost;
@@ -86,7 +102,7 @@ function chooseSlingshooterPath() {
 
 function chooseStoneThrowPath() {
   const tower = state.selectedTower;
-  if (!tower || tower.type !== "ogre" || tower.level !== 2) return;
+  if (!tower || tower.type !== "ogre" || tower.level !== SPECIALIZATION_CHOICE_LEVEL) return;
   const cost = upgradeCost(tower);
   if (cost === null || state.gold < cost) return;
   state.gold -= cost;
@@ -105,7 +121,7 @@ function chooseStoneThrowPath() {
 
 function chooseZeusBowPath() {
   const tower = state.selectedTower;
-  if (!tower || tower.type !== "ballista" || tower.level !== 2) return;
+  if (!tower || tower.type !== "ballista" || tower.level !== SPECIALIZATION_CHOICE_LEVEL) return;
   const cost = upgradeCost(tower);
   if (cost === null || state.gold < cost) return;
   state.gold -= cost;
@@ -122,7 +138,7 @@ function chooseZeusBowPath() {
 
 function chooseTwinLaserPath() {
   const tower = state.selectedTower;
-  if (!tower || tower.type !== "ufo" || tower.level !== 2) return;
+  if (!tower || tower.type !== "ufo" || tower.level !== SPECIALIZATION_CHOICE_LEVEL) return;
   const cost = upgradeCost(tower);
   if (cost === null || state.gold < cost) return;
   state.gold -= cost;
@@ -137,7 +153,7 @@ function chooseTwinLaserPath() {
 
 function chooseMassiveBeamPath() {
   const tower = state.selectedTower;
-  if (!tower || tower.type !== "ufo" || tower.level !== 2) return;
+  if (!tower || tower.type !== "ufo" || tower.level !== SPECIALIZATION_CHOICE_LEVEL) return;
   const cost = upgradeCost(tower);
   if (cost === null || state.gold < cost) return;
   state.gold -= cost;
@@ -146,6 +162,22 @@ function chooseMassiveBeamPath() {
   tower.specialization = "massivebeam";
   burst(tower.x, tower.y, "#b9ffd0", 34);
   showAnnouncement("Massive Beam Path unlocked — area laser online");
+  showInspectPanel(tower);
+  updateUI();
+}
+
+function chooseSwordthrowerPath() {
+  const tower = state.selectedTower;
+  if (!tower || tower.type !== "knight" || tower.level !== SPECIALIZATION_CHOICE_LEVEL) return;
+  const cost = upgradeCost(tower);
+  if (cost === null || state.gold < cost) return;
+  state.gold -= cost;
+  tower.spent += cost;
+  tower.level++;
+  tower.specialization = "swordthrower";
+  tower.cooldown = 0;
+  burst(tower.x, tower.y, "#c5d8e8", 24);
+  showAnnouncement("Swordthrower unlocked — the Knight now hurls his blade at distant enemies");
   showInspectPanel(tower);
   updateUI();
 }

@@ -141,6 +141,7 @@ function update(dt) {
 
   for (const tower of state.towers) {
     tower.throwSwing = Math.max(0, tower.throwSwing - dt);
+    tower.attackSwing = Math.max(0, (tower.attackSwing || 0) - dt);
     tower.stoneThrowTimer = Math.max(0, (tower.stoneThrowTimer || 0) - dt);
     tower.fearPulse = Math.max(0, (tower.fearPulse || 0) - dt);
     tower.bloodDrainTimer = Math.max(0, (tower.bloodDrainTimer || 0) - dt);
@@ -170,6 +171,32 @@ function update(dt) {
             });
             tower.cannonCooldown = 2.5;
           }
+        }
+      }
+      continue;
+    }
+    if (tower.type === "knight") {
+      tower.cooldown -= dt;
+      const stats = towerStats(tower);
+      const target = state.enemies
+        .filter(enemy => !enemy.dead && !enemy.reached && !enemy.thrown && Math.hypot(enemy.x - tower.x, enemy.y - tower.y) <= stats.range)
+        .sort((a, b) => Math.hypot(a.x - tower.x, a.y - tower.y) - Math.hypot(b.x - tower.x, b.y - tower.y))[0];
+      if (target) {
+        tower.angle = Math.atan2(target.y - tower.y, target.x - tower.x);
+        if (tower.cooldown <= 0) {
+          tower.attackSwing = .42;
+          if (tower.specialization === "swordthrower") {
+            fireProjectile(tower, target, stats, null, { variant: "knightSpear", color: "#dce8ef" });
+            tower.throwSwing = .42;
+          } else {
+            damageEnemy(target, stats.damage, tower, "physical");
+            if (tower.specialization === "runeblade" && !target.dead) {
+              damageEnemy(target, stats.magicDamage, tower, "magic");
+              burst(target.x, target.y, "#a674ed", 7);
+            }
+            burst(target.x, target.y, tower.specialization === "runeblade" ? "#c3a5f5" : "#c9d5dc", 6);
+          }
+          tower.cooldown = stats.cooldown;
         }
       }
       continue;
@@ -360,6 +387,23 @@ function update(dt) {
 
   for (const projectile of state.projectiles) {
     if (projectile.dead) continue;
+    if (projectile.variant === "mortarShell") {
+      // Track the last known aim point, then land even if the target was killed.
+      if (projectile.target && !projectile.target.dead && !projectile.target.reached) {
+        projectile.impactX = projectile.target.x;
+        projectile.impactY = projectile.target.y;
+      }
+      projectile.flightElapsed += dt;
+      const progress = Math.min(1, projectile.flightElapsed / projectile.flightDuration);
+      projectile.x = projectile.originX + (projectile.impactX - projectile.originX) * progress;
+      projectile.y = projectile.originY + (projectile.impactY - projectile.originY) * progress;
+      projectile.height = .6 * (1 - progress) + 4 * projectile.arcHeight * progress * (1 - progress);
+      if (progress >= 1) {
+        hitEnemy(projectile, { x: projectile.impactX, y: projectile.impactY });
+        projectile.dead = true;
+      }
+      continue;
+    }
     let target = projectile.target;
     if (projectile.variant === "arcaneBounce" && (!target || target.dead || target.reached || target.thrown)) {
       target = nextArcaneBounceTarget(projectile, projectile.arcaneLastTarget);

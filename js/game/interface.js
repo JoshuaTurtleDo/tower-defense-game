@@ -38,9 +38,12 @@ function showInspectPanel(tower) {
   const slingButton = document.getElementById("slingUpgradeButton");
   const stoneThrowButton = document.getElementById("stoneThrowUpgradeButton");
   const zeusBowButton = document.getElementById("zeusBowUpgradeButton");
+  const goldenCannonButton = document.getElementById("goldenCannonUpgradeButton");
+  goldenCannonButton.classList.add("hidden");
   const nightspawnButton = document.getElementById("nightspawnUpgradeButton");
   const twinLaserButton = document.getElementById("twinLaserUpgradeButton");
   const massiveBeamButton = document.getElementById("massiveBeamUpgradeButton");
+  const swordthrowerButton = document.getElementById("swordthrowerUpgradeButton");
   const branchHint = document.getElementById("branchHint");
   const specialRow = document.getElementById("specialStatRow");
   const damageTypeRow = document.getElementById("damageTypeStatRow");
@@ -83,6 +86,7 @@ function showInspectPanel(tower) {
     nightspawnButton.classList.add("hidden");
     twinLaserButton.classList.add("hidden");
     massiveBeamButton.classList.add("hidden");
+    swordthrowerButton.classList.add("hidden");
     specialRow.classList.add("hidden");
     damageTypeRow.classList.add("hidden");
     const cost = workerCost(tower);
@@ -121,6 +125,7 @@ function showInspectPanel(tower) {
     nightspawnButton.classList.add("hidden");
     twinLaserButton.classList.add("hidden");
     massiveBeamButton.classList.add("hidden");
+    swordthrowerButton.classList.add("hidden");
     specialRow.classList.remove("hidden");
     document.getElementById("specialStat").textContent = buffedTowers.length
       ? `${buffedTowers.length} defense${buffedTowers.length === 1 ? "" : "s"} within ${TINY_CASTLE_AURA_RADIUS} tiles receiving the Royal Command aura`
@@ -130,6 +135,7 @@ function showInspectPanel(tower) {
     const isBarracks = tower.type === "barracks";
     const isOgreTower = tower.type === "ogre";
     const isArcherSquad = tower.type === "archer";
+    const isKnight = tower.type === "knight";
     const isGhost = tower.type === "ghost";
     const umbralEmpowered = isGhost && hasRelic(tower, "umbralForm");
     const isVampire = tower.type === "vampire";
@@ -143,7 +149,7 @@ function showInspectPanel(tower) {
     damageTypeRow.classList.remove("hidden");
     damageTypeStat.textContent = damageType === "magic" ? "Magic" : damageType === "physical" ? "Physical" : "Control";
     damageTypeStat.className = `damage-type ${damageType}`;
-    document.getElementById("selectedLevel").textContent = isEvolvedBoomers ? "Level 4 • Evolved" : `Level ${tower.level}`;
+    document.getElementById("selectedLevel").textContent = isEvolvedBoomers ? `Level ${MAX_COMBAT_TOWER_LEVEL} • Evolved` : `Level ${tower.level}`;
     const isToggaWarrior = isOgreTower && tower.specialization === "togga";
     const isStoneThrowOgre = isOgreTower && tower.specialization === "stoneThrow";
     document.getElementById("damageLabel").textContent = umbralEmpowered ? "Possess targets" : isGhost ? "Fear targets" : isBarracks ? `${barracksUnit} damage` : isToggaWarrior ? "Ground-pound damage" : isStoneThrowOgre ? "Direct-hit damage" : isOgreTower ? "Impact damage" : "Damage";
@@ -155,29 +161,31 @@ function showInspectPanel(tower) {
     document.getElementById("speedStat").textContent = `${stats.cooldown.toFixed(2)}s`;
     document.getElementById("killsStat").textContent = umbralEmpowered ? tower.enemiesPossessed : isGhost ? tower.enemiesFeared : tower.kills;
     const cost = upgradeCost(tower);
-    const choosingMagePath = tower.type === "mage" && tower.level === 2;
-    const choosingBarracksPath = tower.type === "barracks" && tower.level === 2;
-    const choosingArcherPath = tower.type === "archer" && tower.level === 2;
-    const choosingVampirePath = tower.type === "vampire" && tower.level === 2;
-    const choosingOgrePath = isOgreTower && tower.level === 2;
-    const choosingBallistaPath = tower.type === "ballista" && tower.level === 2;
-    const choosingUfoPath = isUfo && tower.level === 2;
+    const choosingMagePath = tower.type === "mage" && tower.level === SPECIALIZATION_CHOICE_LEVEL;
+    const choosingBarracksPath = tower.type === "barracks" && tower.level === SPECIALIZATION_CHOICE_LEVEL;
+    const choosingArcherPath = tower.type === "archer" && tower.level === SPECIALIZATION_CHOICE_LEVEL;
+    const choosingVampirePath = tower.type === "vampire" && tower.level === SPECIALIZATION_CHOICE_LEVEL;
+    const choosingOgrePath = isOgreTower && tower.level === SPECIALIZATION_CHOICE_LEVEL;
+    const choosingBallistaPath = tower.type === "ballista" && tower.level === SPECIALIZATION_CHOICE_LEVEL;
+    const choosingUfoPath = isUfo && tower.level === SPECIALIZATION_CHOICE_LEVEL;
+    const choosingKnightPath = isKnight && tower.level === SPECIALIZATION_CHOICE_LEVEL;
     const evolvedCost = evolvedBoomersCost(tower);
     const choosingEvolvedBoomers = evolvedCost !== null;
-    const completedMagePath = tower.type === "mage" && tower.level === 3;
-    const completedBarracksPath = tower.type === "barracks" && tower.level === 3;
-    const completedArcherPath = tower.type === "archer" && tower.level === 3;
-    const completedVampirePath = tower.type === "vampire" && tower.level === 3;
-    const completedOgrePath = isOgreTower && tower.level === 3;
-    const completedBallistaPath = tower.type === "ballista" && tower.level === 3;
-    const completedUfoPath = isUfo && tower.level === 3;
+    const completedMagePath = tower.type === "mage" && tower.level === MAX_COMBAT_TOWER_LEVEL;
+    const completedBarracksPath = tower.type === "barracks" && tower.level === MAX_COMBAT_TOWER_LEVEL;
+    const completedArcherPath = tower.type === "archer" && tower.level === MAX_COMBAT_TOWER_LEVEL;
+    const completedVampirePath = tower.type === "vampire" && tower.level === MAX_COMBAT_TOWER_LEVEL;
+    const completedOgrePath = isOgreTower && tower.level === MAX_COMBAT_TOWER_LEVEL;
+    const completedBallistaPath = tower.type === "ballista" && tower.level === MAX_COMBAT_TOWER_LEVEL;
+    const completedUfoPath = isUfo && tower.level === MAX_COMBAT_TOWER_LEVEL;
+    const completedKnightPath = isKnight && tower.level === MAX_COMBAT_TOWER_LEVEL;
     upgradeButton.classList.toggle("hidden", choosingUfoPath || choosingEvolvedBoomers);
-    document.getElementById("selectedName").textContent = isEvolvedBoomers ? "Evolved Boomers" : isToggaWarrior ? "Togga's Strongest Warrior" : isStoneThrowOgre ? "StoneThrow Ogre" : umbralEmpowered ? "Umbral Horror" : draculaEmpowered ? "Dracula Vampire" : completedArcherPath ? tower.specialization === "slingshooters" ? "Royal Slingshooters" : "Royal Riflemen" : completedBallistaPath ? tower.specialization === "zeusBow" ? "Zeus's Bow" : "Flame Bazooka" : completedUfoPath ? tower.specialization === "twinlaser" ? "Twin-Laser UFO" : "Massive-Beam UFO" : base.name;
-    document.getElementById("upgradeLabel").textContent = choosingMagePath ? "Arcane Path" : choosingBarracksPath ? "Gladiator Path" : choosingArcherPath ? "Riflemen Path" : choosingVampirePath ? "Bloodstorm Path" : choosingOgrePath ? "Togga's Strongest Warrior" : choosingBallistaPath ? "Flame Bazooka" : choosingUfoPath ? "UFO Path" : completedMagePath ? `${tower.specialization === "frost" ? "Frost" : "Arcane"} Path` : completedBarracksPath ? `${tower.specialization === "graveyard" ? "Gravestone" : "Gladiator"} Path` : completedArcherPath ? `${tower.specialization === "slingshooters" ? "Slingshooter" : "Riflemen"} Path` : completedVampirePath ? `${tower.specialization === "nightspawn" ? "Nightspawn" : "Bloodstorm"} Path` : completedOgrePath ? `${tower.specialization === "togga" ? "Togga Warrior" : "StoneThrow"} Path` : completedBallistaPath ? `${tower.specialization === "zeusBow" ? "Zeus's Bow" : "Flame Bazooka"} Path` : completedUfoPath ? `${tower.specialization === "twinlaser" ? "Twin Lasers" : "Massive Beam"} Path` : "Upgrade";
+    document.getElementById("selectedName").textContent = isEvolvedBoomers ? "Evolved Boomers" : isToggaWarrior ? "Togga's Strongest Warrior" : isStoneThrowOgre ? "StoneThrow Ogre" : umbralEmpowered ? "Umbral Horror" : draculaEmpowered ? "Dracula Vampire" : completedArcherPath ? tower.specialization === "slingshooters" ? "Royal Slingshooters" : "Royal Riflemen" : completedBallistaPath ? tower.specialization === "zeusBow" ? "Zeus's Bow" : "Flame Bazooka" : completedUfoPath ? tower.specialization === "twinlaser" ? "Twin-Laser UFO" : "Massive-Beam UFO" : completedKnightPath ? knightPaths[tower.specialization].name : base.name;
+    document.getElementById("upgradeLabel").textContent = choosingMagePath ? "Arcane Path" : choosingBarracksPath ? "Gladiator Path" : choosingArcherPath ? "Riflemen Path" : choosingVampirePath ? "Bloodstorm Path" : choosingOgrePath ? "Togga's Strongest Warrior" : choosingBallistaPath ? "Flame Bazooka" : choosingUfoPath ? "UFO Path" : choosingKnightPath ? knightPaths.runeblade.name : completedMagePath ? `${tower.specialization === "frost" ? "Frost" : "Arcane"} Path` : completedBarracksPath ? `${tower.specialization === "graveyard" ? "Gravestone" : "Gladiator"} Path` : completedArcherPath ? `${tower.specialization === "slingshooters" ? "Slingshooter" : "Riflemen"} Path` : completedVampirePath ? `${tower.specialization === "nightspawn" ? "Nightspawn" : "Bloodstorm"} Path` : completedOgrePath ? `${tower.specialization === "togga" ? "Togga Warrior" : "StoneThrow"} Path` : completedBallistaPath ? `${tower.specialization === "zeusBow" ? "Zeus's Bow" : "Flame Bazooka"} Path` : completedUfoPath ? `${tower.specialization === "twinlaser" ? "Twin Lasers" : "Massive Beam"} Path` : completedKnightPath ? knightPaths[tower.specialization].name : "Upgrade";
     document.getElementById("upgradeCost").textContent = cost === null ? "Max level" : `${cost} gold`;
     upgradeButton.disabled = cost === null || state.gold < cost;
-    branchHint.classList.toggle("hidden", !choosingMagePath && !choosingBarracksPath && !choosingArcherPath && !choosingVampirePath && !choosingOgrePath && !choosingBallistaPath && !choosingUfoPath && !choosingEvolvedBoomers);
-    branchHint.textContent = choosingMagePath ? "Choose this wizard's final discipline. This choice is permanent." : choosingBarracksPath ? "Choose this barracks' final warband. This choice is permanent." : choosingArcherPath ? "Choose this squad's final weapon. This choice is permanent." : choosingVampirePath ? "Choose this Vampire's final blood discipline. This choice is permanent." : choosingOgrePath ? "Choose Togga's permanent final fighting style." : choosingBallistaPath ? "Choose this Ballista's permanent final ammunition." : choosingEvolvedBoomers ? "Further evolve the Gravestone's Zombies into volatile Boomers." : "Choose this UFO's final weapon. This choice is permanent.";
+    branchHint.classList.toggle("hidden", !choosingMagePath && !choosingBarracksPath && !choosingArcherPath && !choosingVampirePath && !choosingOgrePath && !choosingBallistaPath && !choosingUfoPath && !choosingKnightPath && !choosingEvolvedBoomers);
+    branchHint.textContent = choosingMagePath ? "Choose this wizard's final discipline. This choice is permanent." : choosingBarracksPath ? "Choose this barracks' final warband. This choice is permanent." : choosingArcherPath ? "Choose this squad's final weapon. This choice is permanent." : choosingVampirePath ? "Choose this Vampire's final blood discipline. This choice is permanent." : choosingOgrePath ? "Choose Togga's permanent final fighting style." : choosingBallistaPath ? "Choose this Ballista's final ammunition." : choosingKnightPath ? "Choose Runeblade magic damage or a ranged Swordthrower. This choice is permanent." : choosingEvolvedBoomers ? "Further evolve the Gravestone's Zombies into volatile Boomers." : "Choose this UFO's final weapon. This choice is permanent.";
     frostButton.classList.toggle("hidden", !choosingMagePath);
     document.getElementById("frostUpgradeCost").textContent = cost === null ? "Max level" : `${cost} gold`;
     frostButton.disabled = cost === null || state.gold < cost;
@@ -205,7 +213,24 @@ function showInspectPanel(tower) {
     massiveBeamButton.classList.toggle("hidden", !choosingUfoPath);
     document.getElementById("massiveBeamUpgradeCost").textContent = cost === null ? "Max level" : `${cost} gold`;
     massiveBeamButton.disabled = cost === null || state.gold < cost;
-    const hasOwnSpecial = tower.type === "cannon" || completedMagePath || completedBallistaPath || completedUfoPath || isBarracks || isOgreTower || isArcherSquad || isGhost || isVampire;
+    swordthrowerButton.classList.toggle("hidden", !choosingKnightPath);
+    document.getElementById("swordthrowerUpgradeCost").textContent = cost === null ? "Max level" : `${cost} gold`;
+    swordthrowerButton.disabled = cost === null || state.gold < cost;
+    if (tower.type === "cannon") {
+      const choosing = tower.level === SPECIALIZATION_CHOICE_LEVEL;
+      const path = cannonPaths[tower.specialization];
+      const goldenCost = cannonPathCost(tower, "golden");
+      document.getElementById("selectedName").textContent = path ? path.name : base.name;
+      document.getElementById("upgradeLabel").textContent = choosing ? "Royal Mortar" : path ? path.name : "Upgrade";
+      goldenCannonButton.classList.toggle("hidden", !choosing);
+      goldenCannonButton.disabled = goldenCost === null || state.gold < goldenCost;
+      document.getElementById("goldenCannonUpgradeCost").textContent = goldenCost === null ? "Max level" : `${goldenCost} gold`;
+      if (choosing) {
+        branchHint.classList.remove("hidden");
+        branchHint.textContent = "Permanent choice: Mortar — 800 damage, 2.5-tile blast, every 5s; Golden Cannon — 435 damage, 1.3-tile blast, every 1.6s. Before relic and castle bonuses.";
+      }
+    }
+    const hasOwnSpecial = tower.type === "cannon" || completedMagePath || completedBallistaPath || completedUfoPath || isBarracks || isOgreTower || isArcherSquad || isGhost || isVampire || isKnight;
     specialRow.classList.toggle("hidden", !hasOwnSpecial && !castleBuffed);
     if (tower.type === "cannon") {
       document.getElementById("specialStat").textContent = `${Math.round(stats.splash / CELL * 100) / 100}-tile blast`;
@@ -247,6 +272,12 @@ function showInspectPanel(tower) {
         const activeMinions = state.knights.filter(unit => unit.owner === tower && unit.unitType === "vampireMinion" && unit.alive && !unit.expired).length;
         document.getElementById("specialStat").textContent = `${activeMinions} minions • 300 HP • 90 damage`;
       } else document.getElementById("specialStat").textContent = "High-damage single-target blood drain";
+    } else if (isKnight) {
+      document.getElementById("specialStat").textContent = tower.specialization === "runeblade"
+        ? "50% bonus magic damage • translucent crystal sword"
+        : tower.specialization === "swordthrower"
+          ? `Throws a long sword like a spear • ${Math.round(stats.range / CELL * 10) / 10}-tile range`
+          : "Sword strike • attacks the nearest enemy";
     } else if (isUfo) {
       if (tower.specialization === "twinlaser") document.getElementById("specialStat").textContent = "Twin rapid lasers: green + red";
       else if (tower.specialization === "massivebeam") document.getElementById("specialStat").textContent = "Massive laser with 105 area splash";

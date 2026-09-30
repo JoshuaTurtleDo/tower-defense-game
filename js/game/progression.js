@@ -59,6 +59,7 @@ const PASSIVE_TREE_BRANCHES = [
 
 const PASSIVE_TREE_NODE_LOOKUP = new Map(PASSIVE_TREE_BRANCHES.flatMap(branch => branch.nodes.map((node, index) => [node.id, { branch, node, index }])));
 let passiveTreeReturnView = "menu";
+let passiveTreeTouchNodeId = null;
 
 function defaultPassiveProfile() {
   return { emeralds: 0, sapphires: 0, rubies: 0, nodes: {}, lifetimeDamage: 0, completedRuns: 0 };
@@ -132,6 +133,7 @@ function purchasePassiveNode(id) {
   savePassiveProfile();
   document.getElementById("passiveTreeStatus").textContent = `${entry.node.name} unlocked — ${entry.node.description}.`;
   if (typeof showAnnouncement === "function") showAnnouncement(`${entry.node.name} unlocked`);
+  hidePassiveNodeTooltip();
   renderPassiveTree();
   return true;
 }
@@ -141,7 +143,32 @@ function passiveResourceMarkup(resource, amount) {
   return `<span class="passive-resource ${data.className}"><i>${data.icon}</i><strong>${amount}</strong><small>${data.name}</small></span>`;
 }
 
-function showPassiveNodeTooltip(node, check) {
+function hidePassiveNodeTooltip() {
+  const tooltip = document.getElementById("passiveNodeTooltip");
+  if (tooltip) tooltip.classList.add("hidden");
+}
+
+function positionPassiveNodeTooltip(tooltip, anchor) {
+  if (!tooltip || !anchor || window.matchMedia("(hover: none)").matches) {
+    tooltip?.style.removeProperty("left");
+    tooltip?.style.removeProperty("top");
+    tooltip?.style.removeProperty("bottom");
+    tooltip?.style.removeProperty("transform");
+    return;
+  }
+  const anchorRect = anchor.getBoundingClientRect();
+  const tooltipRect = tooltip.getBoundingClientRect();
+  const gap = 10;
+  let left = anchorRect.right + gap;
+  if (left + tooltipRect.width > window.innerWidth - gap) left = anchorRect.left - tooltipRect.width - gap;
+  const top = Math.max(gap, Math.min(window.innerHeight - tooltipRect.height - gap, anchorRect.top + anchorRect.height / 2 - tooltipRect.height / 2));
+  tooltip.style.left = `${Math.max(gap, left)}px`;
+  tooltip.style.top = `${top}px`;
+  tooltip.style.bottom = "auto";
+  tooltip.style.transform = "none";
+}
+
+function showPassiveNodeTooltip(node, check, anchor = null) {
   const tooltip = document.getElementById("passiveNodeTooltip");
   if (!tooltip || !node) return;
   const purchased = passiveNodePurchased(node);
@@ -152,6 +179,7 @@ function showPassiveNodeTooltip(node, check) {
   const stateText = purchased ? "Unlocked" : check.ok ? "Click to purchase" : check.reason;
   tooltip.innerHTML = `<strong>${node.name}${node.special ? " • Special unlock" : ""}</strong><p>${node.description}</p><small>${stateText}${costs ? ` · ${costs}` : ""}</small>`;
   tooltip.classList.remove("hidden");
+  positionPassiveNodeTooltip(tooltip, anchor);
 }
 
 function renderPassiveResources() {
@@ -164,6 +192,7 @@ function renderPassiveTree() {
   const branchesElement = document.getElementById("passiveTreeBranches");
   const linesElement = document.getElementById("passiveTreeLines");
   if (!branchesElement || !linesElement) return;
+  passiveTreeTouchNodeId = null;
   renderPassiveResources();
   const positions = [[50, 6], [73, 15], [88, 37], [80, 67], [62, 91], [38, 91], [20, 67], [12, 37], [27, 15]];
   linesElement.innerHTML = positions.map(([x, y]) => `<line x1="50" y1="50" x2="${x}" y2="${y}"></line>`).join("");
@@ -180,15 +209,29 @@ function renderPassiveTree() {
       const button = document.createElement("button");
       const purchased = passiveNodePurchased(node);
       const check = passiveNodeCanPurchase({ branch, node, index: nodeIndex });
-      button.className = `passive-node${purchased ? " purchased" : ""}${node.special ? " special" : ""}`;
-      button.disabled = purchased;
-      button.title = `${node.name}: ${node.description}`;
+      button.className = `passive-node${purchased ? " purchased" : ""}${node.special ? " special" : ""}${!purchased && !check.ok ? " locked" : ""}`;
+      button.setAttribute("aria-label", `${node.name}. ${node.description}. ${purchased ? "Unlocked" : check.ok ? "Available to purchase" : check.reason}`);
+      button.setAttribute("aria-disabled", purchased ? "true" : "false");
       button.setAttribute("aria-describedby", "passiveNodeTooltip");
-      const costs = Object.entries(node.costs || {}).filter(([, amount]) => amount > 0).map(([resource, amount]) => `<span class="node-cost ${PASSIVE_RESOURCES[resource].className}">${PASSIVE_RESOURCES[resource].icon} ${amount}</span>`).join("");
-      button.innerHTML = `<b>${purchased ? "✓" : node.special ? "✦" : nodeIndex + 1}</b><span>${node.name}</span><em>${node.description}</em><small>${purchased ? "Unlocked" : check.ok ? costs : check.reason}</small>`;
-      button.addEventListener("click", () => purchasePassiveNode(node.id));
-      button.addEventListener("mouseenter", () => showPassiveNodeTooltip(node, check));
-      button.addEventListener("focus", () => showPassiveNodeTooltip(node, check));
+      button.innerHTML = `<b aria-hidden="true">${purchased ? "✓" : node.special ? "✦" : nodeIndex + 1}</b>`;
+      button.addEventListener("click", () => {
+        if (purchased) {
+          document.getElementById("passiveTreeStatus").textContent = `${node.name} is already unlocked.`;
+          showPassiveNodeTooltip(node, check, button);
+          return;
+        }
+        if (window.matchMedia("(hover: none)").matches && passiveTreeTouchNodeId !== node.id) {
+          passiveTreeTouchNodeId = node.id;
+          showPassiveNodeTooltip(node, check, button);
+          document.getElementById("passiveTreeStatus").textContent = check.ok ? "Tap this node again to purchase it." : check.reason;
+          return;
+        }
+        purchasePassiveNode(node.id);
+      });
+      button.addEventListener("mouseenter", () => showPassiveNodeTooltip(node, check, button));
+      button.addEventListener("mouseleave", () => { if (document.activeElement !== button) hidePassiveNodeTooltip(); });
+      button.addEventListener("focus", () => showPassiveNodeTooltip(node, check, button));
+      button.addEventListener("blur", hidePassiveNodeTooltip);
       nodeList.appendChild(button);
     });
     branchElement.appendChild(nodeList);
@@ -234,7 +277,7 @@ function openPassiveTree(returnView = "menu") {
   document.getElementById("passiveTreeModal").classList.remove("hidden");
   const tooltip = document.getElementById("passiveNodeTooltip");
   tooltip.classList.add("hidden");
-  tooltip.textContent = "Hover an upgrade block to see its effect and cost.";
+  tooltip.textContent = "Hover, focus, or tap an upgrade square to see its effect and cost.";
   renderPassiveTree();
 }
 

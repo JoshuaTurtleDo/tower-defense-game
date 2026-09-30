@@ -13,7 +13,12 @@ const yetiCloseup = process.argv.includes("--yeti-closeup");
 const flameBallistaCloseup = process.argv.includes("--flame-ballista-closeup");
 const witchCombat = process.argv.includes("--witch-combat");
 const cannonCloseup = process.argv.includes("--cannon-closeup");
+const mortarCloseup = process.argv.includes("--mortar-closeup");
+const goldenCannonCloseup = process.argv.includes("--golden-cannon-closeup");
 const thiefCloseup = process.argv.includes("--thief-closeup");
+const passiveTreePreview = process.argv.includes("--passive-tree");
+const knightCloseup = process.argv.includes("--knight-closeup");
+const knightPathCloseup = process.argv.find(argument => argument.startsWith("--knight-path="))?.split("=")[1] || null;
 
 async function capturePreview() {
   const window = new BrowserWindow({
@@ -252,7 +257,7 @@ async function capturePreview() {
       graphics3D.orbitTarget.copy(focus);
       graphics3D.setOrbitFromPosition(new THREE.Vector3(focus.x + 2.4, focus.y + 1.8, focus.z - 3.25));
     }
-    if (${cannonCloseup}) {
+    if (${cannonCloseup || mortarCloseup || goldenCannonCloseup}) {
       resetGame();
       state.trees = [];
       state.gameStarted = true;
@@ -262,6 +267,11 @@ async function capturePreview() {
       state.selectedBuild = "cannon";
       placeTower(7, 5);
       const cannon = state.towers[0];
+      if (${mortarCloseup || goldenCannonCloseup}) {
+        cannon.level = 4;
+        state.selectedTower = cannon;
+        chooseCannonPath("${mortarCloseup ? "mortar" : "golden"}");
+      }
       spawnEnemy("ogre");
       const target = state.enemies[0];
       target.x = cannon.x + CELL * 2;
@@ -270,6 +280,7 @@ async function capturePreview() {
       cannon.angle = 0;
       fireProjectile(cannon, target, towerStats(cannon));
       state.projectiles[0].x = cannon.x + CELL;
+      if (${mortarCloseup}) state.projectiles[0].height = 1.6;
       state.paused = true;
       document.getElementById("pauseOverlay").classList.add("hidden");
       showInspectPanel(cannon);
@@ -296,6 +307,70 @@ async function capturePreview() {
       graphics3D.orbitTarget.copy(focus);
       graphics3D.setOrbitFromPosition(new THREE.Vector3(focus.x + 1.6, focus.y + 1.1, focus.z + 2.4));
     }
+    if (${passiveTreePreview}) {
+      resetGame();
+      openPassiveTree("menu");
+      const stage = document.getElementById("passiveTreeStage");
+      stage.scrollTop = 62;
+      const firstNode = document.querySelector("#passiveTreeBranches .passive-node");
+      firstNode.dispatchEvent(new Event("mouseenter"));
+    }
+    if (${knightCloseup}) {
+      resetGame();
+      state.trees = [];
+      state.gameStarted = true;
+      state.menuOpen = false;
+      document.getElementById("mainMenu").classList.add("hidden");
+      state.gold = 9999;
+      state.selectedBuild = "knight";
+      placeTower(6, 5);
+      const knight = state.towers[0];
+      spawnEnemy("goblin");
+      const goblin = state.enemies[0];
+      Object.assign(goblin, { x: knight.x + 58, y: knight.y, pathIndex: 7, moving: false, speed: 0 });
+      knight.attackSwing = 0;
+      knight.angle = 0;
+      state.paused = true;
+      document.getElementById("pauseOverlay").classList.add("hidden");
+      document.getElementById("announcement").classList.add("hidden");
+      showInspectPanel(knight);
+      updateUI();
+      const focus = graphics3D.worldFromGame(knight.x + 22, knight.y, .58);
+      graphics3D.orbitTarget.copy(focus);
+      graphics3D.setOrbitFromPosition(new THREE.Vector3(focus.x + 2.2, focus.y + 1.55, focus.z - 2.6));
+    }
+    if (${Boolean(knightPathCloseup)}) {
+      resetGame();
+      state.trees = [];
+      state.gameStarted = true;
+      state.menuOpen = false;
+      document.getElementById("mainMenu").classList.add("hidden");
+      state.gold = 99999;
+      state.selectedBuild = "knight";
+      placeTower(6, 5);
+      const knight = state.towers[0];
+      upgradeTower();
+      upgradeTower();
+      upgradeTower();
+      if ("${knightPathCloseup}" === "swordthrower") chooseSwordthrowerPath();
+      else upgradeTower();
+      spawnEnemy("ogre");
+      const target = state.enemies[0];
+      const targetOffset = "${knightPathCloseup}" === "swordthrower" ? CELL * 2.4 : 54;
+      Object.assign(target, { x: knight.x + targetOffset, y: knight.y, pathIndex: 7, moving: false, speed: 0 });
+      knight.cooldown = 0;
+      update(.01);
+      knight.attackSwing = .21;
+      knight.angle = 0;
+      state.paused = true;
+      document.getElementById("pauseOverlay").classList.add("hidden");
+      document.getElementById("announcement").classList.add("hidden");
+      showInspectPanel(knight);
+      updateUI();
+      const focus = graphics3D.worldFromGame(knight.x + (targetOffset > CELL ? targetOffset / 2 : 22), knight.y, .58);
+      graphics3D.orbitTarget.copy(focus);
+      graphics3D.setOrbitFromPosition(new THREE.Vector3(focus.x + 2.2, focus.y + 1.55, focus.z - 2.6));
+    }
     return { gold: state.gold, towers: state.towers.length, enemies: state.enemies.length };
   })()`);
   console.log(JSON.stringify(showcaseState));
@@ -306,7 +381,7 @@ async function capturePreview() {
   const outputDirectory = path.join(__dirname, "..", "out");
   fs.mkdirSync(outputDirectory, { recursive: true });
   const outputName = ogreCloseup ? "ogre-closeup.png" : wizardCloseup ? "wizard-closeup.png" : archerCloseup ? "archer-closeup.png" : eventShowcase ? "event-showcase.png" : eventBossShowcase ? "event-miniboss-showcase.png" : horsemanCloseup ? "horseman-skeletal-closeup.png" : yetiCloseup ? "glacier-yeti-closeup.png" : flameBallistaCloseup ? "flame-ballista-closeup.png" : witchCombat ? "witch-ranged-combat.png" : "visual-preview.png";
-  const outputPath = path.join(outputDirectory, thiefCloseup ? "thief-leader-closeup.png" : cannonCloseup ? "cannon-closeup.png" : outputName);
+  const outputPath = path.join(outputDirectory, knightPathCloseup ? `knight-${knightPathCloseup}.png` : knightCloseup ? "knight-closeup.png" : passiveTreePreview ? "passive-tree.png" : mortarCloseup ? "mortar-closeup.png" : goldenCannonCloseup ? "golden-cannon-closeup.png" : thiefCloseup ? "thief-leader-closeup.png" : cannonCloseup ? "cannon-closeup.png" : outputName);
   fs.writeFileSync(outputPath, image.toPNG());
   console.log(outputPath);
   app.quit();

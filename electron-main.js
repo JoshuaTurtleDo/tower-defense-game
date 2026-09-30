@@ -171,10 +171,152 @@ function createWindow() {
               const levelTwoRadius = Math.abs(towerStats(cannon).splash - CELL * 1.1) < .001;
               upgradeTower();
               const levelThreeRadius = Math.abs(towerStats(cannon).splash - CELL * 1.2) < .001;
-              const wizardRange = stats.range === 128 && stats.range === towerTypes.mage.range && Math.abs(towerStats(cannon).range - 128 * 1.16) < .001;
-              return Boolean(placed && visuals && ui && splashWorks && ball.variant === "cannonball" && stats.damage === 60 && baseRadius && levelTwoRadius && levelThreeRadius && wizardRange);
+              upgradeTower();
+              const levelFourRadius = Math.abs(towerStats(cannon).splash - CELL * 1.3) < .001;
+              const pathChoiceShown = cannon.level === 4 && document.getElementById("upgradeLabel").textContent === "Royal Mortar" && !document.getElementById("goldenCannonUpgradeButton").classList.contains("hidden");
+              upgradeTower();
+              const mortarStats = towerStats(cannon);
+              const mortarUpgraded = cannon.specialization === "mortar" && mortarStats.damage === 800 && mortarStats.cooldown === 5 && mortarStats.splash === CELL * 2.5;
+              graphics3D.render(state, hoverCell, canPlace, towerStats);
+              const mortarModel = graphics3D.towerMeshes.get(cannon)?.userData.mortar === true;
+              state.projectiles = [];
+              state.enemies = [];
+              for (const offset of [0, CELL * 2.49, CELL * 2.51]) {
+                spawnEnemy("ogre");
+                Object.assign(state.enemies.at(-1), { x: 400 + offset, y: 400, hp: 2000, maxHp: 2000, physicalResistance: 0, speed: 0 });
+              }
+              fireProjectile(cannon, state.enemies[0], mortarStats);
+              const shell = state.projectiles[0];
+              state.enemies[0].dead = true;
+              state.towers = [];
+              state.menuOpen = false;
+              state.paused = false;
+              update(1.1);
+              const inFlight = !shell.dead && shell.height > 3 && state.enemies[0].hp === 2000;
+              update(1.1);
+              const landed = shell.dead && state.enemies.length === 2 && state.enemies[0].hp === 1200 && state.enemies[1].hp === 2000;
+              state.towers = [cannon];
+              cannon.level = 4;
+              cannon.specialization = null;
+              state.selectedTower = cannon;
+              const goldenPathCost = cannonPathCost(cannon, "golden");
+              state.gold = goldenPathCost - 1;
+              chooseCannonPath("golden");
+              const guardsCost = cannon.level === 4;
+              state.gold = goldenPathCost;
+              showInspectPanel(cannon);
+              document.getElementById("goldenCannonUpgradeButton").click();
+              const goldenStats = towerStats(cannon);
+              const goldenUpgraded = cannon.specialization === "golden" && state.gold === 0 && goldenStats.damage === 435 && goldenStats.cooldown === 1.6;
+              chooseCannonPath("mortar");
+              const permanent = cannon.specialization === "golden";
+              fireProjectile(cannon, state.enemies[0], goldenStats);
+              graphics3D.render(state, hoverCell, canPlace, towerStats);
+              const goldenModel = graphics3D.towerMeshes.get(cannon)?.userData.goldenCannon === true && state.projectiles.at(-1).variant === "goldenCannonball";
+              const wizardRange = stats.range === 128 && stats.range === towerTypes.mage.range;
+              const checks = { placed, visuals, ui, splashWorks, cannonball: ball.variant === "cannonball", baseDamage: stats.damage === 60, baseRadius, levelTwoRadius, levelThreeRadius, levelFourRadius, pathChoiceShown, wizardRange, mortarUpgraded, mortarModel, inFlight, landed, guardsCost, goldenUpgraded, permanent, goldenModel };
+              return Object.values(checks).every(Boolean) || "Cannon mismatch: " + JSON.stringify({ checks, mortarHealth: state.enemies.map(enemy => enemy.hp), shellDead: shell.dead, shellHeight: shell.height });
             } catch (error) {
               return "Cannon error: " + (error.stack || error.message);
+            }
+          })(),
+          knightDefense: (() => {
+            try {
+              resetGame();
+              state.gold = 500;
+              state.selectedBuild = "knight";
+              const listed = Boolean(document.querySelector('[data-tower="knight"]')) && document.querySelector('[data-tower="knight"] .tower-cost').textContent === "150";
+              placeTower(1, 1);
+              const knight = state.towers[0];
+              const placementWorks = knight?.type === "knight" && knight.spent === 150 && state.gold === 350 && placementCost("knight") === 165;
+              spawnEnemy("goblin");
+              spawnEnemy("ogre");
+              const [goblin, ogre] = state.enemies;
+              goblin.x = knight.x + 55;
+              goblin.y = knight.y;
+              goblin.speed = 0;
+              ogre.x = knight.x + 32;
+              ogre.y = knight.y;
+              ogre.speed = 0;
+              const goblinHp = goblin.hp;
+              const ogreHp = ogre.hp;
+              knight.cooldown = 0;
+              update(.01);
+              const nearestTargeted = goblin.hp === goblinHp && ogre.hp < ogreHp && knight.attackSwing > .4;
+              ogre.dead = true;
+              goblin.x = knight.x + 55;
+              knight.cooldown = 0;
+              update(.01);
+              graphics3D.render(state, hoverCell, canPlace, towerStats);
+              const oneHitKill = goblin.dead && goblin.lastDamageType === "physical" && towerTypes.knight.damage === enemyTypes.goblin.hp + 20;
+              const model = graphics3D.towerMeshes.get(knight);
+              const animatedModel = Boolean(model?.userData.playerKnight && model.userData.knightSword && model.userData.knightHelmet && model.userData.knightShield && model.userData.playerKnight.userData.rightArm && model.scale.x === graphics3D.towerModelScale);
+              const uprightSword = model?.userData.knightSword?.position?.y === -.25 && model.userData.knightSword.rotation.z === 0 && model.userData.knightBlade?.geometry?.type === "ExtrudeGeometry";
+              const physicalInfo = document.getElementById("damageTypeStat").textContent === "Physical" && document.getElementById("specialStat").textContent.includes("nearest enemy");
+              const checks = { listed, placementWorks, nearestTargeted, oneHitKill, animatedModel, uprightSword, physicalInfo, range: towerTypes.knight.range === CELL * 1.25, damage: towerStats(knight).damage === 68 };
+              return Object.values(checks).every(Boolean) || "Knight defense mismatch: " + JSON.stringify(checks);
+            } catch (error) {
+              return "Knight defense error: " + (error.stack || error.message);
+            }
+          })(),
+          knightPaths: (() => {
+            try {
+              resetGame();
+              state.gold = 100000;
+              state.selectedBuild = "knight";
+              placeTower(1, 1);
+              const runeblade = state.towers[0];
+              upgradeTower();
+              upgradeTower();
+              upgradeTower();
+              showInspectPanel(runeblade);
+              const choiceUi = runeblade.level === SPECIALIZATION_CHOICE_LEVEL && document.getElementById("upgradeLabel").textContent === "Runeblade Knight" && !document.getElementById("swordthrowerUpgradeButton").classList.contains("hidden");
+              upgradeTower();
+              const runeStats = towerStats(runeblade);
+              spawnEnemy("ogre");
+              const runeTarget = state.enemies[0];
+              runeTarget.x = runeblade.x + 48;
+              runeTarget.y = runeblade.y;
+              runeTarget.speed = 0;
+              const runeHp = runeTarget.hp;
+              runeblade.cooldown = 0;
+              update(.01);
+              const expectedRuneHit = runeStats.damage * (1 - runeTarget.physicalResistance) + runeStats.magicDamage * (1 - runeTarget.magicResistance);
+              const combinedDamage = Math.abs(runeHp - runeTarget.hp - expectedRuneHit) < .01 && runeTarget.lastDamageType === "magic";
+              graphics3D.render(state, hoverCell, canPlace, towerStats);
+              const runeModel = graphics3D.towerMeshes.get(runeblade);
+              const crystalSword = runeblade.specialization === "runeblade" && Math.abs(runeStats.magicDamage - runeStats.damage * .5) < .001 && runeModel?.userData.knightBlade?.material?.transparent === true && runeModel.userData.visualSpecialization === "runeblade";
+
+              resetGame();
+              state.gold = 100000;
+              state.selectedBuild = "knight";
+              placeTower(1, 1);
+              const swordthrower = state.towers[0];
+              upgradeTower();
+              upgradeTower();
+              upgradeTower();
+              showInspectPanel(swordthrower);
+              const rangedChoiceUi = !document.getElementById("swordthrowerUpgradeButton").classList.contains("hidden");
+              document.getElementById("swordthrowerUpgradeButton").click();
+              const rangeStats = towerStats(swordthrower);
+              spawnEnemy("ogre");
+              const thrownTarget = state.enemies[0];
+              thrownTarget.x = swordthrower.x + CELL * 2.4;
+              thrownTarget.y = swordthrower.y;
+              thrownTarget.speed = 0;
+              const beforeThrow = thrownTarget.hp;
+              swordthrower.cooldown = 0;
+              update(.01);
+              const spear = state.projectiles.find(projectile => projectile.variant === "knightSpear");
+              graphics3D.render(state, hoverCell, canPlace, towerStats);
+              const thrownModel = graphics3D.towerMeshes.get(swordthrower);
+              const longerSword = thrownModel?.userData.knightBlade?.geometry?.type === "ExtrudeGeometry" && thrownModel?.userData.knightBlade?.position.y === 0 && thrownModel?.userData.visualSpecialization === "swordthrower";
+              const rangedAttack = swordthrower.specialization === "swordthrower" && rangeStats.range === CELL * 3 && rangeStats.projectileSpeed === 560 && Boolean(spear) && thrownTarget.hp === beforeThrow;
+              const projectileHits = hitEnemy(spear, thrownTarget) === false && thrownTarget.hp < beforeThrow;
+              const checks = { choiceUi, combinedDamage, crystalSword, rangedChoiceUi, rangedAttack, longerSword, projectileHits };
+              return Object.values(checks).every(Boolean) || "Knight path mismatch: " + JSON.stringify(checks);
+            } catch (error) {
+              return "Knight path error: " + (error.stack || error.message);
             }
           })(),
           thiefLeader: (() => {
@@ -302,6 +444,8 @@ function createWindow() {
               placeTower(1, 1);
               const twin = state.towers[0];
               upgradeTower();
+              upgradeTower();
+              upgradeTower();
               const pathCost = upgradeCost(twin);
               chooseTwinLaserPath();
               spawnEnemy("goblin");
@@ -313,13 +457,15 @@ function createWindow() {
               twin.cooldown = 0;
               update(.01);
               const twinShots = state.projectiles.filter(projectile => projectile.owner === twin);
-              const twinWorks = twin.level === 3 && twin.specialization === "twinlaser" && twinShots.some(projectile => projectile.variant === "ufoLaser" && projectile.color === "#52ff78") && twinShots.some(projectile => projectile.variant === "ufoLaserRed" && projectile.color === towerTypes.ufo.twinLaserColor);
+              const twinWorks = twin.level === 5 && twin.specialization === "twinlaser" && twinShots.some(projectile => projectile.variant === "ufoLaser" && projectile.color === "#52ff78") && twinShots.some(projectile => projectile.variant === "ufoLaserRed" && projectile.color === towerTypes.ufo.twinLaserColor);
 
               resetGame();
               state.gold = 99999;
               state.selectedBuild = "ufo";
               placeTower(1, 1);
               const massive = state.towers[0];
+              upgradeTower();
+              upgradeTower();
               upgradeTower();
               chooseMassiveBeamPath();
               spawnEnemy("goblin");
@@ -340,10 +486,10 @@ function createWindow() {
               const massiveModel = massiveProjectile && graphics3D.projectileMeshes.get(massiveProjectile);
               const beforeSplash = splashTarget.hp;
               hitEnemy(massiveProjectile, massiveTarget);
-              const massiveWorks = massive.level === 3 && massive.specialization === "massivebeam" && towerStats(massive).splash === towerTypes.ufo.massiveSplash && towerStats(massive).damage > 150 && massiveProjectile?.variant === "ufoMassiveLaser" && massiveModel?.userData.massiveLaser && splashTarget.hp < beforeSplash;
+              const massiveWorks = massive.level === 5 && massive.specialization === "massivebeam" && towerStats(massive).splash === towerTypes.ufo.massiveSplash && towerStats(massive).damage > 150 && massiveProjectile?.variant === "ufoMassiveLaser" && massiveModel?.userData.massiveLaser && splashTarget.hp < beforeSplash;
               showInspectPanel(massive);
               const ufoUi = document.getElementById("selectedName").textContent === "Massive-Beam UFO" && document.getElementById("specialStat").textContent.includes("105 area splash");
-              return pathCost === 1365 && twinWorks && massiveWorks && ufoUi;
+              return pathCost === 3649 && twinWorks && massiveWorks && ufoUi;
             } catch (error) {
               return "Alien UFO paths error: " + (error.stack || error.message);
             }
@@ -535,7 +681,9 @@ function createWindow() {
               placeTower(1, 1);
               const rifleTower = state.towers[0];
               upgradeTower();
-              const unbranchedLevelThree = towerStats({ type: "archer", level: 3, specialization: null });
+              upgradeTower();
+              upgradeTower();
+              const unbranchedLevelFour = towerStats({ type: "archer", level: 4, specialization: null });
               upgradeTower();
               const rifleStats = towerStats(rifleTower);
               spawnEnemy("ogre");
@@ -549,13 +697,16 @@ function createWindow() {
               graphics3D.render(state, hoverCell, canPlace, towerStats);
               const rifleProjectile = state.projectiles.find(projectile => projectile.variant === "rifle");
               const rifleModel = graphics3D.towerMeshes.get(rifleTower);
-              const riflePathWorks = rifleTower.specialization === "riflemen" && Math.abs(rifleStats.damage - 95.45613) < .001 && rifleStats.cooldown > unbranchedLevelThree.cooldown && Boolean(rifleProjectile) && Boolean(rifleModel?.userData.rifleSquad) && rifleModel.userData.riflemen.length === 3;
+              const expectedRifleDamage = towerTypes.archer.damage * Math.pow(1.55, 4) * towerTypes.archer.rifleDamageMultiplier;
+              const riflePathWorks = rifleTower.level === 5 && rifleTower.specialization === "riflemen" && Math.abs(rifleStats.damage - expectedRifleDamage) < .001 && rifleStats.cooldown > unbranchedLevelFour.cooldown && Boolean(rifleProjectile) && Boolean(rifleModel?.userData.rifleSquad) && rifleModel.userData.riflemen.length === 3;
 
               resetGame();
               state.gold = 9999;
               state.selectedBuild = "archer";
               placeTower(1, 1);
               const slingTower = state.towers[0];
+              upgradeTower();
+              upgradeTower();
               upgradeTower();
               chooseSlingshooterPath();
               const slingStats = towerStats(slingTower);
@@ -575,7 +726,7 @@ function createWindow() {
               if (slingProjectile) hitEnemy(slingProjectile, slingProjectile.target);
               const areaDamaged = state.enemies.every((enemy, index) => enemy.hp < startingHealth[index]);
               const slingModel = graphics3D.towerMeshes.get(slingTower);
-              const slingPathWorks = slingTower.specialization === "slingshooters" && slingStats.damage === 120 && slingStats.splash === 72 && slingStats.cooldown > unbranchedLevelThree.cooldown && Boolean(slingModel?.userData.slingshot) && slingModel.userData.slingWorkers.length === 3 && projectileRendered && areaDamaged;
+              const slingPathWorks = slingTower.level === 5 && slingTower.specialization === "slingshooters" && slingStats.damage === 120 && slingStats.splash === 72 && slingStats.cooldown > unbranchedLevelFour.cooldown && Boolean(slingModel?.userData.slingshot) && slingModel.userData.slingWorkers.length === 3 && projectileRendered && areaDamaged;
 
               return riflePathWorks && slingPathWorks;
             } catch (error) {
@@ -591,7 +742,11 @@ function createWindow() {
               const ballista = state.towers[0];
               const firstUpgradeDiscounted = towerTypes.ballista.upgradeCostMultiplier === .9 && upgradeCost(ballista) === 202;
               upgradeTower();
-              const finalUpgradeDiscounted = upgradeCost(ballista) === 281;
+              const secondUpgradeCost = upgradeCost(ballista) === 312;
+              upgradeTower();
+              const thirdUpgradeCost = upgradeCost(ballista) === 484;
+              upgradeTower();
+              const finalUpgradeDiscounted = upgradeCost(ballista) === 751;
               const pathChoiceShown = document.getElementById("upgradeLabel").textContent === "Flame Bazooka" && !document.getElementById("zeusBowUpgradeButton").classList.contains("hidden");
               upgradeTower();
               spawnEnemy("ogre");
@@ -619,13 +774,15 @@ function createWindow() {
               update(1);
               const burnDamageCorrect = Math.abs(beforeBurn - target.hp - directDamage * .25) < .001 && target.burnEffects.length === 1;
               const flameModel = graphics3D.towerMeshes.get(ballista);
-              const flameWorks = ballista.level === 3 && ballista.specialization === "flameBazooka" && projectile?.damageType === "physical" && projectileModel?.userData.flamingBolt === true && projectileModel.userData.fireLight.intensity > 0 && flameModel?.userData.standardBallistaFrame === true && flameModel?.userData.flameBallista === true && flameModel.userData.ballistaFlames.length === 6 && !flameModel.userData.flameMuzzle && impactFire && directDamageCorrect && burnDamageCorrect && burnVisual;
+              const flameWorks = ballista.level === 5 && ballista.specialization === "flameBazooka" && projectile?.damageType === "physical" && projectileModel?.userData.flamingBolt === true && projectileModel.userData.fireLight.intensity > 0 && flameModel?.userData.standardBallistaFrame === true && flameModel?.userData.flameBallista === true && flameModel.userData.ballistaFlames.length === 6 && !flameModel.userData.flameMuzzle && impactFire && directDamageCorrect && burnDamageCorrect && burnVisual;
 
               resetGame();
               state.gold = 9999;
               state.selectedBuild = "ballista";
               placeTower(1, 1);
               const zeus = state.towers[0];
+              upgradeTower();
+              upgradeTower();
               upgradeTower();
               chooseZeusBowPath();
               spawnEnemy("ogre");
@@ -651,9 +808,10 @@ function createWindow() {
               const vulnerabilityWorks = Math.abs(beforeExposedHit - shocked.hp - 110) < .001;
               const zeusModel = graphics3D.towerMeshes.get(zeus);
               const shockVisual = graphics3D.enemyMeshes.get(shocked)?.userData.shockAura?.visible === true;
-              const zeusWorks = zeus.level === 3 && zeus.specialization === "zeusBow" && Math.abs(towerStats(zeus).damage - 350) < .001 && shocked.shockTimer === towerTypes.ballista.shockDuration && shocked.stunTimer === towerTypes.ballista.shockStunDuration && triggeringHitNormal && vulnerabilityWorks && lightningModel?.userData.lightningBolt === true && zeusModel?.userData.zeusBow === true && shockVisual && document.getElementById("selectedName").textContent === "Zeus's Bow";
+              const zeusDamage = towerTypes.ballista.zeusDamage * Math.pow(UPGRADE_COST_GROWTH, 2);
+              const zeusWorks = zeus.level === 5 && zeus.specialization === "zeusBow" && Math.abs(towerStats(zeus).damage - zeusDamage) < .001 && shocked.shockTimer === towerTypes.ballista.shockDuration && shocked.stunTimer === towerTypes.ballista.shockStunDuration && triggeringHitNormal && vulnerabilityWorks && lightningModel?.userData.lightningBolt === true && zeusModel?.userData.zeusBow === true && shockVisual && document.getElementById("selectedName").textContent === "Zeus's Bow";
 
-              return firstUpgradeDiscounted && finalUpgradeDiscounted && pathChoiceShown && flameWorks && zeusWorks;
+              return firstUpgradeDiscounted && secondUpgradeCost && thirdUpgradeCost && finalUpgradeDiscounted && pathChoiceShown && flameWorks && zeusWorks;
             } catch (error) {
               return "Ballista path error: " + (error.stack || error.message);
             }
@@ -702,6 +860,8 @@ function createWindow() {
               const bloodstorm = state.towers[0];
               upgradeTower();
               upgradeTower();
+              upgradeTower();
+              upgradeTower();
               for (let index = 0; index < 6; index++) {
                 spawnEnemy("ogre");
                 const enemy = state.enemies[index];
@@ -709,18 +869,21 @@ function createWindow() {
                 enemy.y = bloodstorm.y;
                 enemy.pathIndex = 12 - index;
                 enemy.speed = 0;
+                enemy.hp = enemy.maxHp = 5000;
               }
               const beforeStorm = state.enemies.map(enemy => enemy.hp);
               bloodstorm.cooldown = 0;
               update(.01);
               const damagedByStorm = state.enemies.filter((enemy, index) => enemy.hp < beforeStorm[index]).length;
-              const bloodstormWorks = bloodstorm.level === 3 && bloodstorm.specialization === "bloodstorm" && towerStats(bloodstorm).drainCount === 5 && damagedByStorm === 5 && bloodstorm.bloodDrainTargets.length === 5;
+              const bloodstormWorks = bloodstorm.level === 5 && bloodstorm.specialization === "bloodstorm" && towerStats(bloodstorm).drainCount === 5 && damagedByStorm === 5 && bloodstorm.bloodDrainTargets.length === 5;
 
               resetGame();
               state.gold = 9999;
               state.selectedBuild = "vampire";
               placeTower(1, 1);
               const nightspawn = state.towers[0];
+              upgradeTower();
+              upgradeTower();
               upgradeTower();
               chooseNightspawnPath();
               spawnEnemy("goblin");
@@ -765,7 +928,8 @@ function createWindow() {
               update(.01);
               graphics3D.render(state, hoverCell, canPlace, towerStats);
               const clearedAfterWave = !state.knights.some(unit => unit.unitType === "vampireMinion") && !graphics3D.knightMeshes.has(survivingMinion) && nightspawn.minionsRaised === 0;
-              return bloodstormWorks && nightspawn.level === 3 && nightspawn.specialization === "nightspawn" && raisedCorrectly && exactDamage && noRecursiveRaising && minionRendered && deathIsPermanent && clearedAfterWave;
+              const checks = { bloodstormWorks, nightspawnLevel: nightspawn.level === 5, nightspawnPath: nightspawn.specialization === "nightspawn", raisedCorrectly, exactDamage, noRecursiveRaising, minionRendered, deathIsPermanent, clearedAfterWave };
+              return Object.values(checks).every(Boolean) || "Vampire path mismatch: " + JSON.stringify({ checks, bloodstormLevel: bloodstorm.level, bloodstormPath: bloodstorm.specialization, drainCount: towerStats(bloodstorm).drainCount, damagedByStorm, drainTargets: bloodstorm.bloodDrainTargets?.length });
             } catch (error) {
               return "Vampire path error: " + (error.stack || error.message);
             }
@@ -851,7 +1015,11 @@ function createWindow() {
               const wizard = state.towers[0];
               const wizardCostsScale = towerTypes.mage.cost === 130 && towerTypes.mage.upgradeCostMultiplier === .9 && upgradeCost(wizard) === 164;
               upgradeTower();
-              const finalWizardUpgradeScales = wizard.level === 2 && upgradeCost(wizard) === 228;
+              const secondWizardUpgradeScales = wizard.level === 2 && upgradeCost(wizard) === 254;
+              upgradeTower();
+              const thirdWizardUpgradeScales = wizard.level === 3 && upgradeCost(wizard) === 394;
+              upgradeTower();
+              const finalWizardUpgradeScales = wizard.level === 4 && upgradeCost(wizard) === 610;
               chooseFrostPath();
               graphics3D.render(state, hoverCell, canPlace, towerStats);
               const wizardModel = graphics3D.towerMeshes.get(wizard);
@@ -867,7 +1035,7 @@ function createWindow() {
               damageEnemy(skeleton, 40, testOwner, "magic");
               const magicDamage = 100 - skeleton.hp;
 
-              return towerTypes.ballista.damage === 120 && towerTypes.mage.damage === 35 && towerTypes.vampire.cost === 175 && wizardCostsScale && finalWizardUpgradeScales && frostRobesRendered &&
+              return towerTypes.ballista.damage === 120 && towerTypes.mage.damage === 35 && towerTypes.vampire.cost === 175 && wizardCostsScale && secondWizardUpgradeScales && thirdWizardUpgradeScales && finalWizardUpgradeScales && wizard.level === 5 && frostRobesRendered &&
                 enemyTypes.skeleton.physicalResistance === 0 && enemyTypes.skeleton.magicResistance === .25 &&
                 physicalDamage === 40 && magicDamage === 30;
             } catch (error) {
@@ -883,8 +1051,10 @@ function createWindow() {
               const wizard = state.towers[0];
               upgradeTower();
               upgradeTower();
+              upgradeTower();
+              upgradeTower();
               const stats = towerStats(wizard);
-              const expectedPrimaryDamage = towerTypes.mage.damage * Math.pow(1.55, 2) * towerTypes.mage.arcaneDamageMultiplier;
+              const expectedPrimaryDamage = towerTypes.mage.damage * Math.pow(1.55, 4) * towerTypes.mage.arcaneDamageMultiplier;
 
               spawnEnemy("ogre");
               spawnEnemy("ogre");
@@ -932,7 +1102,7 @@ function createWindow() {
                 new Set(bounceTargets).size < bounceTargets.length && bounceDamageChecks.every(Boolean) && continuationChecks.every(Boolean);
               showInspectPanel(wizard);
               const uiExplainsChain = document.getElementById("specialStat").textContent.includes("5 half-tile chain hits at 20% each");
-              const frostStats = towerStats({ type: "mage", level: 3, specialization: "frost", items: [] });
+              const frostStats = towerStats({ type: "mage", level: 5, specialization: "frost", items: [] });
 
               return primaryDamageWorks && initialChainWorks && chainWorks && chainRenderedAsPyramid && uiExplainsChain &&
                 towerTypes.mage.arcaneBounceRange === CELL * .5 && frostStats.splash === CELL &&
@@ -975,12 +1145,14 @@ function createWindow() {
               placeTower(1, 1);
               const toggaTower = state.towers[0];
               upgradeTower();
+              upgradeTower();
+              upgradeTower();
               showInspectPanel(toggaTower);
               const pathChoiceUi = document.getElementById("upgradeLabel").textContent === "Togga's Strongest Warrior" && !document.getElementById("stoneThrowUpgradeButton").classList.contains("hidden") && document.getElementById("branchHint").textContent.includes("permanent final fighting style");
               upgradeTower();
               const togga = state.knights.find(unit => unit.owner === toggaTower && unit.unitType === "togga");
               const toggaStats = towerStats(toggaTower);
-              const warriorCreated = toggaTower.level === 3 && toggaTower.specialization === "togga" && togga?.hp === 900 && togga.maxHp === 900 && toggaStats.damage === 500 && toggaStats.cooldown === 3;
+              const warriorCreated = toggaTower.level === 5 && toggaTower.specialization === "togga" && togga?.hp === 900 && togga.maxHp === 900 && toggaStats.damage === 1200 && toggaStats.cooldown === 3;
 
               state.waveActive = true;
               state.spawnQueue = [{ type: "goblin", gap: 999 }];
@@ -991,13 +1163,13 @@ function createWindow() {
                 enemy.x = togga.x + 17 + index * 1.2;
                 enemy.y = togga.y + (index % 2 ? 3 : -3);
                 enemy.speed = 0;
-                enemy.hp = 1000;
-                enemy.maxHp = 1000;
+                enemy.hp = 2000;
+                enemy.maxHp = 2000;
                 enemy.physicalResistance = 0;
                 enemy.meleeCooldown = 0;
               }
               update(.01);
-              const pounded = state.enemies.filter(enemy => enemy.hp === 500);
+              const pounded = state.enemies.filter(enemy => enemy.hp === 800);
               const crowdSnapshot = { engaged: togga.engagedEnemies.length, pounded: pounded.length, stunned: pounded.filter(enemy => enemy.stunTimer > .9).length, hp: togga.hp };
               const crowdControlWorks = togga.engagedEnemies.length === 10 && pounded.length === 6 && pounded.every(enemy => enemy.stunTimer > .9) && togga.hp < 900;
 
@@ -1028,13 +1200,15 @@ function createWindow() {
               const rallyModel = graphics3D.towerMeshes.get(toggaTower);
               showInspectPanel(toggaTower);
               const warriorRendered = toggaModel?.userData.toggaWarrior === true && Boolean(toggaModel.userData.toggaChest) && Boolean(toggaModel.userData.toggaHelmet) && Boolean(rallyModel?.userData.toggaRally);
-              const warriorUi = document.getElementById("selectedName").textContent === "Togga's Strongest Warrior" && document.getElementById("damageStat").textContent === "500" && document.getElementById("specialStat").textContent.includes("900 HP");
+              const warriorUi = document.getElementById("selectedName").textContent === "Togga's Strongest Warrior" && document.getElementById("damageStat").textContent === "1200" && document.getElementById("specialStat").textContent.includes("900 HP");
 
               resetGame();
               state.gold = 99999;
               state.selectedBuild = "ogre";
               placeTower(1, 1);
               const stoneTower = state.towers[0];
+              upgradeTower();
+              upgradeTower();
               upgradeTower();
               chooseStoneThrowPath();
               const stoneStats = towerStats(stoneTower);
@@ -1048,8 +1222,8 @@ function createWindow() {
               splashTarget.y = directTarget.y;
               for (const enemy of state.enemies) {
                 enemy.speed = 0;
-                enemy.hp = 1000;
-                enemy.maxHp = 1000;
+                enemy.hp = 2000;
+                enemy.maxHp = 2000;
                 enemy.physicalResistance = 0;
               }
               stoneTower.cooldown = 0;
@@ -1060,15 +1234,15 @@ function createWindow() {
               const projectileModel = graphics3D.projectileMeshes.get(rockProjectile);
               hitEnemy(rockProjectile, directTarget);
               rockProjectile.dead = true;
-              const exactStoneDamage = directTarget.hp === 600 && splashTarget.hp === 750;
+              const exactStoneDamage = directTarget.hp === 1040 && splashTarget.hp === 1400;
               const stoneRendered = stoneModel?.userData.stonePile?.visible === false && projectileModel?.userData.ogreRock === true;
               stoneTower.cooldown = 99;
               update(.91);
               graphics3D.render(state, hoverCell, canPlace, towerStats);
               const rockRespawns = stoneModel.userData.stonePile.visible === true;
               showInspectPanel(stoneTower);
-              const stoneUi = document.getElementById("selectedName").textContent === "StoneThrow Ogre" && document.getElementById("damageStat").textContent === "400" && document.getElementById("rangeStat").textContent === "1 tile" && document.getElementById("specialStat").textContent.includes("250 splash damage");
-              const stonePathWorks = stoneTower.level === 3 && stoneTower.specialization === "stoneThrow" && stoneStats.damage === 400 && stoneStats.splashDamage === 250 && stoneStats.splash === CELL && stoneStats.cooldown === 3;
+              const stoneUi = document.getElementById("selectedName").textContent === "StoneThrow Ogre" && document.getElementById("damageStat").textContent === "960" && document.getElementById("rangeStat").textContent === "1 tile" && document.getElementById("specialStat").textContent.includes("600 splash damage");
+              const stonePathWorks = stoneTower.level === 5 && stoneTower.specialization === "stoneThrow" && stoneStats.damage === 960 && stoneStats.splashDamage === 600 && stoneStats.splash === CELL && stoneStats.cooldown === 3;
 
               const checks = { pathChoiceUi, warriorCreated, crowdControlWorks, retreatsAtHalfHealth, waitsSixSeconds, returnsFullyRecovered, waitsFifteenSeconds, respawnsAtTile, returnsBetweenWaves, warriorRendered, warriorUi, stonePathWorks, exactStoneDamage, stoneRendered, rockRespawns, stoneUi };
               const diagnostics = { crowdSnapshot, stoneTimer: stoneTower.stoneThrowTimer, pileVisible: stoneModel?.userData.stonePile?.visible };
@@ -1085,8 +1259,10 @@ function createWindow() {
               placeTower(1, 1);
               const graveTower = state.towers[0];
               upgradeTower();
+              upgradeTower();
+              upgradeTower();
               chooseGravestonePath();
-              const graveStartsEmpty = graveTower.level === 3 && graveTower.specialization === "graveyard" && state.knights.length === 0;
+              const graveStartsEmpty = graveTower.level === 5 && graveTower.specialization === "graveyard" && state.knights.length === 0;
               update(3.99);
               const waitsFourSeconds = state.knights.length === 0;
               update(.02);
@@ -1105,7 +1281,7 @@ function createWindow() {
               const evolutionIsOffered = evolvedBoomersCost(graveTower) === 360 && !evolvedButton.classList.contains("hidden") && document.getElementById("evolvedBoomersUpgradeCost").textContent === "360 gold";
               const goldBeforeEvolution = state.gold;
               upgradeEvolvedBoomers();
-              const evolutionPurchased = graveTower.evolvedBoomers && state.gold === goldBeforeEvolution - 360 && document.getElementById("selectedName").textContent === "Evolved Boomers" && document.getElementById("selectedLevel").textContent.includes("Level 4");
+              const evolutionPurchased = graveTower.evolvedBoomers && state.gold === goldBeforeEvolution - 360 && document.getElementById("selectedName").textContent === "Evolved Boomers" && document.getElementById("selectedLevel").textContent.includes("Level 5");
               const boomer = state.knights[0];
               graphics3D.render(state, hoverCell, canPlace, towerStats);
               const evolvedZombieVisual = graphics3D.knightMeshes.get(boomer)?.userData.boomerGlow?.visible === true;
@@ -1145,7 +1321,9 @@ function createWindow() {
               const arenaTower = state.towers[0];
               upgradeTower();
               upgradeTower();
-              const threeGladiators = arenaTower.level === 3 && arenaTower.specialization === "gladiators" && state.knights.length === 3 && state.knights.every(unit => unit.unitType === "gladiator");
+              upgradeTower();
+              upgradeTower();
+              const threeGladiators = arenaTower.level === 5 && arenaTower.specialization === "gladiators" && state.knights.length === 3 && state.knights.every(unit => unit.unitType === "gladiator" && unit.maxHp === 540);
               graphics3D.render(state, hoverCell, canPlace, towerStats);
               const arenaRendered = Boolean(graphics3D.towerMeshes.get(arenaTower)?.userData.gladiatorCamp) && state.knights.every(unit => graphics3D.knightMeshes.has(unit));
               const gladiatorsHalfSize = state.knights.every(unit => Math.abs(graphics3D.knightMeshes.get(unit).scale.x - .57) < .001);
@@ -1581,7 +1759,7 @@ function createWindow() {
               state.selectedBuild = "vampire";
               placeTower(1, 1);
               const vampire = state.towers[0];
-              vampire.level = 3;
+              vampire.level = 5;
               vampire.specialization = "bloodstorm";
               const maxedDamage = towerStats(vampire).damage;
               state.selectedRelic = "draculaCloak";
@@ -1900,18 +2078,20 @@ function createWindow() {
               stage.dispatchEvent(new WheelEvent("wheel", { deltaY: 120, bubbles: true, cancelable: true }));
               const wheelScrollsTree = stage.scrollTop > beforeScroll;
               const firstNode = document.querySelector("#passiveTreeBranches .passive-node");
+              const nodeRect = firstNode.getBoundingClientRect();
+              const compactSquares = firstNode.childElementCount === 1 && nodeRect.width <= 44 && Math.abs(nodeRect.width - nodeRect.height) < 1;
               firstNode.dispatchEvent(new Event("mouseenter"));
               const tooltip = document.querySelector("#passiveNodeTooltip");
               const hoverDetails = !tooltip.classList.contains("hidden") && tooltip.textContent.includes("Keen Fletching") && tooltip.textContent.includes("Royal Archer damage");
               closePassiveTree();
               const returnedToMenu = !document.querySelector("#mainMenu").classList.contains("hidden");
-              return branches === 9 && nodes === 27 && resources && visible && wheelScrollsTree && hoverDetails && returnedToMenu;
+              return branches === 9 && nodes === 27 && resources && visible && wheelScrollsTree && compactSquares && hoverDetails && returnedToMenu;
             } catch (error) {
               return "Passive tree error: " + (error.stack || error.message);
             }
           })()
         })`);
-        const ok = result.thiefLeader === true && result.cannonDefense === true && result.title === "Stonewatch Keep" && result.hasCanvas && result.hasThree && result.nonGlowingGraphics === true &&
+        const ok = result.thiefLeader === true && result.cannonDefense === true && result.knightDefense === true && result.knightPaths === true && result.title === "Stonewatch Keep" && result.hasCanvas && result.hasThree && result.nonGlowingGraphics === true &&
           result.hasGraphics && result.hasWheelZoom && result.hasCameraReset && result.speedHotkey === true && result.towerCards >= 10 && result.menuModes === true && result.supportCastle === true && result.ufoDefense === true && result.ufoPaths === true && result.bossSummons === true && result.bossBarracksRetaliation === true && result.monsterIndex === true && result.treeObstacles === true && result.archerVolley === true && result.archerPaths === true && result.ballistaPaths === true && result.vampireDrain === true && result.vampirePaths === true && result.ghostFear === true && result.damageTypes === true && result.combatBalance === true && result.arcaneWizard === true && result.placementScaling === true && result.ogrePaths === true && result.barracksPaths === true && result.dragonFire === true && result.bossRoster === true && result.yetiBoss === true && result.campaignWaves === true && result.merchantEscort === true && result.merchantRelicStore === true && result.relicTiers === true && result.uniqueRelic === true && result.umbralRelic === true && result.treasureCove === true && result.incomeScaling === true && result.themedEvents === true && result.passiveTree === true;
         finishSmokeTest(ok ? 0 : 1, { ok, ...result });
       } catch (error) {

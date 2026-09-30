@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Stonewatch Keep</title>
-    <link rel="stylesheet" href="styles.css?v=20260908-thief-events" />
+    <link rel="stylesheet" href="styles.css?v=20260924-knight-paths" />
   </head>
   <body>
     <main class="game-shell">
@@ -68,6 +68,11 @@
                 <span class="tower-emblem ballista-emblem">✧</span>
                 <span class="tower-info"><strong>Royal Ballista</strong><small>Physical • heavy long shot</small></span>
                 <span class="tower-cost">160</span>
+              </button>
+              <button class="tower-card" data-tower="knight">
+                <span class="tower-emblem knight-emblem">♞</span>
+                <span class="tower-info"><strong>Medieval Knight</strong><small>Physical • nearest enemy sword strike</small></span>
+                <span class="tower-cost">150</span>
               </button>
               <button class="tower-card" data-tower="cannon">
                 <span class="tower-emblem cannon-emblem">◉</span>
@@ -135,12 +140,14 @@
             </div>
             <p id="branchHint" class="branch-hint hidden">Choose this spire's final discipline. This choice is permanent.</p>
             <button id="upgradeButton" class="action-button"><span id="upgradeLabel">Upgrade</span><span id="upgradeCost">90 gold</span></button>
+            <button id="swordthrowerUpgradeButton" class="action-button knight-path-action hidden"><span>Swordthrower Path</span><span id="swordthrowerUpgradeCost">— gold</span></button>
             <button id="frostUpgradeButton" class="action-button frost-action hidden"><span>Frost Path</span><span id="frostUpgradeCost">170 gold</span></button>
             <button id="graveUpgradeButton" class="action-button grave-action hidden"><span>Gravestone Path</span><span id="graveUpgradeCost">255 gold</span></button>
             <button id="evolvedBoomersUpgradeButton" class="action-button boomer-action hidden"><span>Evolved Boomers</span><span id="evolvedBoomersUpgradeCost">360 gold</span></button>
             <button id="slingUpgradeButton" class="action-button sling-action hidden"><span>Slingshooters Path</span><span id="slingUpgradeCost">150 gold</span></button>
             <button id="stoneThrowUpgradeButton" class="action-button stone-throw-action hidden"><span>StoneThrow Ogre</span><span id="stoneThrowUpgradeCost">293 gold</span></button>
             <button id="zeusBowUpgradeButton" class="action-button zeus-action hidden"><span>Zeus's Bow</span><span id="zeusBowUpgradeCost">281 gold</span></button>
+            <button id="goldenCannonUpgradeButton" class="action-button hidden"><span>Golden Cannon</span><span id="goldenCannonUpgradeCost">1,564 gold</span></button>
             <button id="nightspawnUpgradeButton" class="action-button nightspawn-action hidden"><span>Nightspawn Path</span><span id="nightspawnUpgradeCost">400 gold</span></button>
             <button id="twinLaserUpgradeButton" class="action-button ufo-twin-action hidden"><span>Twin Laser Path</span><span id="twinLaserUpgradeCost">780 gold</span></button>
             <button id="massiveBeamUpgradeButton" class="action-button ufo-massive-action hidden"><span>Massive Beam Path</span><span id="massiveBeamUpgradeCost">780 gold</span></button>
@@ -302,7 +309,7 @@
           <strong id="passiveTreeProgress" class="passive-tree-progress">0 / 27 nodes unlocked</strong>
         </div>
         <div id="passiveResourceList" class="passive-resource-list"></div>
-        <p class="passive-tree-copy">Unlock branches from the central Hearth of Stonewatch. Nodes must be purchased toward the outside, with stronger bonuses at greater distance. Ruby and Sapphire nodes improve stats; special nodes require Emeralds.</p>
+        <p class="passive-tree-copy">Unlock branches from the central Hearth of Stonewatch. Purchase square nodes toward the outside, with stronger bonuses at greater distance. Hover or focus a square to see its full effect and cost; on touch screens, tap once to inspect and again to purchase.</p>
         <div id="passiveTreeStage" class="passive-tree-stage" aria-label="Scrollable passive tree">
           <div id="passiveTreeCanvas" class="passive-tree-canvas">
             <svg id="passiveTreeLines" class="passive-tree-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -310,7 +317,7 @@
             <div id="passiveTreeBranches"></div>
           </div>
         </div>
-        <aside id="passiveNodeTooltip" class="passive-node-tooltip hidden" role="tooltip" aria-live="polite">Hover an upgrade block to see its effect and cost.</aside>
+        <aside id="passiveNodeTooltip" class="passive-node-tooltip hidden" role="tooltip" aria-live="polite">Hover, focus, or tap an upgrade square to see its effect and cost.</aside>
         <p id="passiveTreeStatus" class="passive-tree-status">Choose a connected node to begin your legacy.</p>
         <button id="closePassiveTreeButton" class="start-wave-button">Return</button>
       </div>
@@ -319,24 +326,24 @@
     <div id="relicTooltip" class="relic-tooltip" role="tooltip" aria-hidden="true"></div>
 
     <script src="node_modules/three/build/three.min.js"></script>
-    <script src="js/rendering/defense-icons.js?v=20260908-cannon"></script>
-    <script src="graphics3d.js?v=20260908-no-decorative-glow"></script>
+    <script src="js/rendering/defense-icons.js?v=20260924-medieval-knight"></script>
+    <script src="graphics3d.js?v=20260924-knight-sword-grip"></script>
     <!-- Game modules are deliberately ordered from shared data through startup. -->
-    <script src="js/game/config.js?v=20260904-castle-radius"></script>
-    <script src="js/game/content.js?v=20260908-cannon-range"></script>
-    <script src="js/game/progression.js?v=20260904-passive-tree-hover-scroll"></script>
+    <script src="js/game/config.js?v=20260911-five-level-upgrades"></script>
+    <script src="js/game/content.js?v=20260924-knight-paths"></script>
+    <script src="js/game/progression.js?v=20260924-passive-squares"></script>
     <script src="js/game/state.js?v=20260908-thief-events"></script>
-    <script src="js/game/defenses.js?v=20260908-cannon-radius"></script>
-    <script src="js/game/troops.js?v=20260908-thief-events"></script>
-    <script src="js/game/upgrade-paths.js?v=20260903-evolved-boomers"></script>
+    <script src="js/game/defenses.js?v=20260924-knight-paths"></script>
+    <script src="js/game/troops.js?v=20260911-five-level-upgrades"></script>
+    <script src="js/game/upgrade-paths.js?v=20260924-knight-paths"></script>
     <script src="js/game/relics-and-trees.js?v=20260904-single-purchase"></script>
     <script src="js/game/control-effects.js?v=20260903-glacier-yeti"></script>
-    <script src="js/game/simulation.js?v=20260908-thief-events"></script>
-    <script src="js/game/combat.js?v=20260908-thief-events"></script>
+    <script src="js/game/simulation.js?v=20260924-knight-paths"></script>
+    <script src="js/game/combat.js?v=20260924-knight-paths"></script>
     <script src="js/game/fallback-renderer.js?v=20260908-cannon"></script>
-    <script src="js/game/interface.js?v=20260908-cannon-radius"></script>
+    <script src="js/game/interface.js?v=20260924-knight-paths"></script>
     <script src="js/game/monster-index.js?v=20260908-thief-events"></script>
-    <script src="js/game/input.js?v=20260904-passive-tree-hover-scroll"></script>
+    <script src="js/game/input.js?v=20260924-knight-paths"></script>
     <script src="js/game/main.js?v=20260831-mine-income"></script>
   </body>
 </html>

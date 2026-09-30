@@ -29,6 +29,10 @@ const TREASURE_COVE_COST = 420;
 const TREASURE_COVE_RELIC_CHANCE = .5;
 const TINY_CASTLE_AURA_MULTIPLIER = 1.2;
 const TINY_CASTLE_AURA_RADIUS = 2;
+const SPECIALIZATION_CHOICE_LEVEL = 4;
+const MAX_COMBAT_TOWER_LEVEL = 5;
+const UPGRADE_COST_BASE_MULTIPLIER = 1.4;
+const UPGRADE_COST_GROWTH = 1.55;
 
 const merchantRelics = {
   sword: { name: "Mercenary Sword", tier: "common", icon: "⚔", color: "#df5f48", cost: 160, description: "+25% damage", modifiers: { damage: 1.25 }, allowed: tower => tower.type !== "mine" && tower.type !== "ghost" && tower.type !== "castle" },

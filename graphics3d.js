@@ -508,7 +508,7 @@ class ThreeGraphics {
     this.removeMissing(this.towerMeshes, towers);
     for (const tower of towers) {
       let group = this.towerMeshes.get(tower);
-      const tracksVisualSpecialization = tower.type === "barracks" || tower.type === "archer" || tower.type === "ballista" || tower.type === "ogre" || tower.type === "mine";
+      const tracksVisualSpecialization = tower.type === "cannon" || tower.type === "barracks" || tower.type === "archer" || tower.type === "ballista" || tower.type === "ogre" || tower.type === "mine" || tower.type === "knight";
       const visualSpecialization = tracksVisualSpecialization ? tower.specialization || null : null;
       if (group && tracksVisualSpecialization && group.userData.visualSpecialization !== visualSpecialization) {
         this.scene.remove(group);
@@ -523,6 +523,18 @@ class ThreeGraphics {
       const p = this.worldFromGame(tower.x, tower.y);
       group.position.set(p.x, 0, p.z);
       group.scale.setScalar(this.towerModelScale * (tower.type === "ogre" ? 1.1 : 1));
+      if (group.userData.playerKnight) {
+        const figure = group.userData.playerKnight;
+        const now = performance.now() * .001;
+        const swing = tower.attackSwing > 0 ? Math.sin(THREE.MathUtils.clamp(1 - tower.attackSwing / .42, 0, 1) * Math.PI) : 0;
+        figure.rotation.y = Math.PI / 2 - tower.angle;
+        figure.position.y = .006 + Math.sin(now * 2.1 + tower.col) * .006;
+        figure.rotation.z = Math.sin(now * 1.3 + tower.row) * .012;
+        figure.userData.leftArm.rotation.x = -.04;
+        figure.userData.rightArm.rotation.x = -.05 - swing * 1.75;
+        figure.userData.rightArm.rotation.z = -.015 - swing * .2;
+        figure.userData.torso.rotation.y = -.22 * swing;
+      }
       if (group.userData.castleCannon) {
         const unlocked = typeof hasPassiveUnlock === "function" && hasPassiveUnlock("castleCannon");
         group.userData.castleCannon.visible = unlocked;
@@ -828,7 +840,7 @@ class ThreeGraphics {
 
   createTower(tower) {
     const group = new THREE.Group();
-    if (tower.type !== "ogre" && tower.type !== "mage" && tower.type !== "archer" && tower.type !== "ghost" && tower.type !== "vampire" && tower.type !== "ufo") {
+    if (tower.type !== "ogre" && tower.type !== "mage" && tower.type !== "archer" && tower.type !== "ghost" && tower.type !== "vampire" && tower.type !== "ufo" && tower.type !== "knight") {
       const trim = this.mesh(new THREE.CylinderGeometry(.47, .5, .085, 10), this.mat.goldDark, 0, .055, 0, group);
       trim.receiveShadow = true;
       const base = this.mesh(new THREE.CylinderGeometry(.39, .46, .24, 10), this.mat.darkStone, 0, .13, 0, group);
@@ -839,8 +851,10 @@ class ThreeGraphics {
     else if (tower.type === "archer" && tower.specialization === "slingshooters") this.buildSlingshooterTower(group);
     else if (tower.type === "archer") this.buildArcherTower(group);
     else if (tower.type === "mage") this.buildMageTower(group);
+    else if (tower.type === "knight") this.buildPlayerKnight(group, tower.specialization);
     else if (tower.type === "ballista") this.buildBallista(group, tower.specialization);
-    else if (tower.type === "cannon") this.buildCannon(group);
+    else if (tower.type === "cannon" && tower.specialization === "mortar") this.buildMortar(group);
+    else if (tower.type === "cannon") this.buildCannon(group, tower.specialization);
     else if (tower.type === "barracks" && tower.specialization === "graveyard") this.buildGravestone(group);
     else if (tower.type === "barracks" && tower.specialization === "gladiators") this.buildGladiatorCamp(group);
     else if (tower.type === "barracks") this.buildBarracks(group);
@@ -884,14 +898,189 @@ class ThreeGraphics {
     group.userData.levelPips = [];
     if (tower.type !== "mine" && tower.type !== "castle") {
       const pipHeight = tower.type === "archer" ? .31 : .08;
-      for (let i = 0; i < 3; i++) {
-        const pip = this.mesh(new THREE.OctahedronGeometry(.045), this.mat.gold, -.11 + i * .11, pipHeight, -.48, group);
+      for (let i = 0; i < MAX_COMBAT_TOWER_LEVEL; i++) {
+        const pip = this.mesh(new THREE.OctahedronGeometry(.04), this.mat.gold, -.22 + i * .11, pipHeight, -.48, group);
         group.userData.levelPips.push(pip);
       }
     }
     group.scale.setScalar(this.towerModelScale);
-    if (tower.type === "barracks" || tower.type === "archer" || tower.type === "ballista" || tower.type === "ogre" || tower.type === "mine") group.userData.visualSpecialization = tower.specialization || null;
+    if (tower.type === "cannon" || tower.type === "barracks" || tower.type === "archer" || tower.type === "ballista" || tower.type === "ogre" || tower.type === "mine" || tower.type === "knight") group.userData.visualSpecialization = tower.specialization || null;
     return group;
+  }
+
+  buildPlayerKnight(group, specialization = null) {
+    const knight = this.createPlayerKnightModel();
+    const blade = knight.userData.swordBlade;
+    if (blade && specialization === "runeblade") {
+      blade.geometry.dispose();
+      blade.geometry = new THREE.OctahedronGeometry(.078, 0);
+      blade.position.y = .255;
+      blade.scale.set(.68, 3.8, .42);
+      blade.material = new THREE.MeshStandardMaterial({ color: 0x9862d6, transparent: true, opacity: .76, roughness: .26, metalness: .28, flatShading: true, side: THREE.DoubleSide, depthWrite: false });
+    } else if (blade && specialization === "swordthrower") {
+      blade.geometry.dispose();
+      const longBlade = new THREE.Shape();
+      longBlade.moveTo(-.036, .02);
+      longBlade.lineTo(-.052, .57);
+      longBlade.lineTo(0, .72);
+      longBlade.lineTo(.052, .57);
+      longBlade.lineTo(.036, .02);
+      longBlade.closePath();
+      blade.geometry = new THREE.ExtrudeGeometry(longBlade, { depth: .035, bevelEnabled: true, bevelThickness: .006, bevelSize: .006, bevelSegments: 1, steps: 1 });
+      blade.position.y = 0;
+      blade.scale.set(1, 1, 1);
+      blade.material = knight.userData.swordBrightPlate;
+    }
+    group.add(knight);
+    group.userData.playerKnight = knight;
+    group.userData.knightSword = knight.userData.sword;
+    group.userData.knightBlade = blade;
+    group.userData.knightArmor = true;
+    group.userData.knightHelmet = knight.userData.helmet;
+    group.userData.knightShield = knight.userData.shield;
+  }
+
+  createPlayerKnightModel() {
+    const knight = new THREE.Group();
+    knight.scale.setScalar(.86);
+    const plate = new THREE.MeshStandardMaterial({ color: 0x89969b, roughness: .36, metalness: .72, flatShading: true });
+    const brightPlate = new THREE.MeshStandardMaterial({ color: 0xc1c9c7, roughness: .3, metalness: .68, flatShading: true });
+    const darkSteel = new THREE.MeshStandardMaterial({ color: 0x424d51, roughness: .52, metalness: .55, flatShading: true });
+    const swordSilver = new THREE.MeshStandardMaterial({ color: 0xdce3e4, roughness: .24, metalness: .58, flatShading: true });
+    const royalBlue = new THREE.MeshStandardMaterial({ color: 0x274866, roughness: .5, metalness: .25, flatShading: true });
+    const crimson = new THREE.MeshStandardMaterial({ color: 0x7c2928, roughness: .86, flatShading: true, side: THREE.DoubleSide });
+    const visor = new THREE.MeshStandardMaterial({ color: 0x171e20, roughness: .8, metalness: .12, flatShading: true });
+    const plateMesh = (geometry, material, x, y, z, parent = knight) => this.mesh(geometry, material, x, y, z, parent);
+
+    const torso = new THREE.Group();
+    knight.add(torso);
+    // A broad, layered cuirass gives this defender a heavier silhouette than the foot soldiers.
+    const cuirass = plateMesh(new THREE.DodecahedronGeometry(.27, 0), plate, 0, .595, 0, torso);
+    cuirass.scale.set(1.1, .88, .72);
+    plateMesh(new THREE.BoxGeometry(.34, .25, .055), brightPlate, 0, .61, .17, torso);
+    plateMesh(new THREE.BoxGeometry(.055, .23, .018), this.mat.gold, 0, .61, .204, torso);
+    plateMesh(new THREE.DodecahedronGeometry(.045, 0), this.mat.goldLight, 0, .62, .225, torso);
+    plateMesh(new THREE.BoxGeometry(.4, .055, .07), darkSteel, 0, .465, .015, torso);
+    for (const side of [-1, 1]) {
+      const pauldron = plateMesh(new THREE.DodecahedronGeometry(.14, 0), brightPlate, side * .235, .755, 0, torso);
+      pauldron.scale.set(1.12, .78, .95);
+      plateMesh(new THREE.BoxGeometry(.16, .035, .16), this.mat.gold, side * .235, .765, .095, torso);
+      const tasset = plateMesh(new THREE.BoxGeometry(.17, .17, .08), plate, side * .14, .43, .105, torso);
+      tasset.rotation.z = side * -.12;
+      plateMesh(new THREE.DodecahedronGeometry(.075, 0), darkSteel, side * .14, .35, .025, torso);
+    }
+
+    // A short crimson mantle hangs behind the armor and contrasts with the Barracks blue tunics.
+    const capeShape = new THREE.Shape();
+    capeShape.moveTo(-.19, .78);
+    capeShape.lineTo(.19, .78);
+    capeShape.lineTo(.22, .43);
+    capeShape.lineTo(.08, .37);
+    capeShape.lineTo(0, .41);
+    capeShape.lineTo(-.09, .37);
+    capeShape.lineTo(-.22, .44);
+    capeShape.closePath();
+    const cape = plateMesh(new THREE.ShapeGeometry(capeShape), crimson, 0, 0, -.155);
+    cape.userData.knightCape = true;
+
+    // Heavy segmented legs, squared greaves, and broad steel sabatons.
+    const legs = [];
+    for (const side of [-1, 1]) {
+      const leg = new THREE.Group();
+      leg.position.set(side * .12, .55, 0);
+      knight.add(leg);
+      const thigh = plateMesh(new THREE.BoxGeometry(.17, .22, .17), plate, 0, -.095, 0, leg);
+      thigh.rotation.z = side * .035;
+      plateMesh(new THREE.DodecahedronGeometry(.105, 0), brightPlate, side * -.008, -.215, .065, leg).scale.set(1, .82, .7);
+      plateMesh(new THREE.BoxGeometry(.145, .19, .15), darkSteel, 0, -.335, 0, leg);
+      plateMesh(new THREE.BoxGeometry(.16, .075, .19), brightPlate, 0, -.438, .035, leg);
+      const boot = plateMesh(new THREE.BoxGeometry(.19, .095, .26), plate, 0, -.51, .075, leg);
+      boot.rotation.x = -.04;
+      plateMesh(new THREE.BoxGeometry(.12, .026, .025), this.mat.gold, 0, -.455, .17, leg);
+      legs.push(leg);
+    }
+
+    // Closed great-helm with a narrow black eye slit, cheek plates, and a traditional crest.
+    plateMesh(new THREE.CylinderGeometry(.105, .12, .12, 8), darkSteel, 0, .785, 0);
+    const helmet = new THREE.Group();
+    knight.add(helmet);
+    plateMesh(new THREE.CylinderGeometry(.125, .155, .17, 8), plate, 0, .875, 0, helmet);
+    plateMesh(new THREE.SphereGeometry(.145, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), brightPlate, 0, .955, 0, helmet);
+    plateMesh(new THREE.BoxGeometry(.245, .145, .065), brightPlate, 0, .855, .12, helmet);
+    plateMesh(new THREE.BoxGeometry(.19, .023, .014), visor, 0, .884, .157, helmet);
+    plateMesh(new THREE.BoxGeometry(.035, .115, .025), plate, 0, .85, .164, helmet);
+    plateMesh(new THREE.BoxGeometry(.27, .035, .075), this.mat.goldDark, 0, .94, .025, helmet);
+    for (const side of [-1, 1]) {
+      const cheek = plateMesh(new THREE.BoxGeometry(.065, .13, .12), plate, side * .118, .785, .035, helmet);
+      cheek.rotation.z = side * -.17;
+      plateMesh(new THREE.DodecahedronGeometry(.035, 0), this.mat.goldLight, side * .155, .91, .02, helmet);
+    }
+    const crest = plateMesh(new THREE.ConeGeometry(.052, .19, 5), crimson, 0, 1.09, -.025, helmet);
+    crest.rotation.z = -.22;
+
+    const leftArm = new THREE.Group();
+    leftArm.position.set(-.27, .765, .015);
+    knight.add(leftArm);
+    plateMesh(new THREE.BoxGeometry(.145, .22, .16), plate, 0, -.12, 0, leftArm);
+    plateMesh(new THREE.DodecahedronGeometry(.105, 0), brightPlate, 0, -.265, .005, leftArm);
+    plateMesh(new THREE.BoxGeometry(.15, .12, .16), darkSteel, 0, -.34, 0, leftArm);
+
+    // Heraldic kite shield with raised gold border and a simple crown mark.
+    const shieldShape = new THREE.Shape();
+    shieldShape.moveTo(-.16, .16);
+    shieldShape.lineTo(.16, .16);
+    shieldShape.lineTo(.145, -.08);
+    shieldShape.lineTo(0, -.23);
+    shieldShape.lineTo(-.145, -.08);
+    shieldShape.closePath();
+    const shield = plateMesh(new THREE.ExtrudeGeometry(shieldShape, { depth: .035, bevelEnabled: true, bevelThickness: .008, bevelSize: .008, bevelSegments: 1, steps: 1 }), this.mat.goldDark, -.02, -.2, .11, leftArm);
+    const shieldInset = new THREE.Shape();
+    shieldInset.moveTo(-.13, .13);
+    shieldInset.lineTo(.13, .13);
+    shieldInset.lineTo(.118, -.075);
+    shieldInset.lineTo(0, -.195);
+    shieldInset.lineTo(-.118, -.075);
+    shieldInset.closePath();
+    plateMesh(new THREE.ShapeGeometry(shieldInset), royalBlue, -.02, -.2, .151, leftArm);
+    plateMesh(new THREE.BoxGeometry(.035, .14, .015), this.mat.goldLight, -.02, -.225, .162, leftArm);
+    plateMesh(new THREE.BoxGeometry(.13, .035, .015), this.mat.goldLight, -.02, -.19, .162, leftArm);
+    const shieldBoss = plateMesh(new THREE.OctahedronGeometry(.052, 0), this.mat.gold, -.02, -.2, .175, leftArm);
+
+    const rightArm = new THREE.Group();
+    rightArm.position.set(.27, .765, .12);
+    knight.add(rightArm);
+    plateMesh(new THREE.BoxGeometry(.145, .22, .16), plate, 0, -.12, 0, rightArm);
+    plateMesh(new THREE.DodecahedronGeometry(.108, 0), brightPlate, 0, -.265, .005, rightArm);
+    plateMesh(new THREE.BoxGeometry(.15, .12, .16), darkSteel, 0, -.34, 0, rightArm);
+    const sword = new THREE.Group();
+    sword.position.set(.07, -.25, .12);
+    sword.rotation.z = 0;
+    rightArm.add(sword);
+    const swordBladeShape = new THREE.Shape();
+    swordBladeShape.moveTo(-.034, .02);
+    swordBladeShape.lineTo(-.052, .48);
+    swordBladeShape.lineTo(0, .61);
+    swordBladeShape.lineTo(.052, .48);
+    swordBladeShape.lineTo(.034, .02);
+    swordBladeShape.closePath();
+    const swordBlade = plateMesh(new THREE.ExtrudeGeometry(swordBladeShape, { depth: .035, bevelEnabled: true, bevelThickness: .005, bevelSize: .005, bevelSegments: 1, steps: 1 }), swordSilver, 0, 0, 0, sword);
+    const fuller = plateMesh(new THREE.BoxGeometry(.009, .37, .008), darkSteel, 0, .25, .039, sword);
+    plateMesh(new THREE.BoxGeometry(.19, .035, .045), this.mat.gold, 0, .015, 0, sword);
+    plateMesh(new THREE.CylinderGeometry(.025, .025, .16, 6), this.mat.wood, 0, -.075, 0, sword);
+    plateMesh(new THREE.OctahedronGeometry(.045, 0), this.mat.goldLight, 0, -.17, 0, sword);
+
+    knight.userData.torso = torso;
+    knight.userData.leftArm = leftArm;
+    knight.userData.rightArm = rightArm;
+    knight.userData.legs = legs;
+    knight.userData.sword = sword;
+    knight.userData.swordBlade = swordBlade;
+    knight.userData.swordBrightPlate = swordSilver;
+    knight.userData.swordFuller = fuller;
+    knight.userData.helmet = helmet;
+    knight.userData.shield = shield;
+    knight.userData.shieldBoss = shieldBoss;
+    return knight;
   }
 
   buildArcherHill(group) {
@@ -1238,7 +1427,31 @@ class ThreeGraphics {
     this.mesh(new THREE.BoxGeometry(.035, .5, .035), this.mat.wood, -.46, .27, -.25, group);
   }
 
-  buildCannon(group) {
+  buildMortar(group) {
+    const turret = new THREE.Group();
+    group.add(turret);
+    this.mesh(new THREE.CylinderGeometry(.42, .5, .15, 8), this.mat.darkStone, 0, .1, 0, turret);
+    for (const side of [-1, 1]) {
+      this.mesh(new THREE.BoxGeometry(.32, .35, .1), this.mat.iron, 0, .3, side * .28, turret);
+    }
+    const barrel = new THREE.Group();
+    turret.add(barrel);
+    const tube = new THREE.Group();
+    tube.position.set(.04, .5, 0);
+    tube.rotation.z = -.35;
+    barrel.add(tube);
+    this.mesh(new THREE.CylinderGeometry(.24, .28, .75, 10), this.mat.iron, 0, 0, 0, tube);
+    for (const y of [-.25, .35]) {
+      this.mesh(new THREE.TorusGeometry(.25, .04, 6, 10), this.mat.goldDark, 0, y, 0, tube).rotation.x = Math.PI / 2;
+    }
+    this.mesh(new THREE.CircleGeometry(.2, 10), new THREE.MeshBasicMaterial({ color: 0x090b0c }), 0, .378, 0, tube).rotation.x = -Math.PI / 2;
+    const flash = this.mesh(new THREE.ConeGeometry(.22, .4, 6), new THREE.MeshBasicMaterial({ color: 0xffdb81 }), 0, .6, 0, tube);
+    flash.visible = false;
+    for (const z of [-.3, 0, .3]) this.mesh(new THREE.IcosahedronGeometry(.13, 0), this.mat.iron, -.48, .14, z, group);
+    Object.assign(group.userData, { turret, cannonBarrel: barrel, cannonFlash: flash, mortar: true });
+  }
+
+  buildCannon(group, specialization = null) {
     const turret = new THREE.Group();
     // The wheel bottoms line up with the battlefield plane after the tower's
     // shared 0.5 render scale is applied.
@@ -1269,6 +1482,30 @@ class ThreeGraphics {
       this.mesh(new THREE.SphereGeometry(.1, 10, 8), this.mat.iron, x, .1, z, group);
     }
     Object.assign(group.userData, { turret, cannonBarrel: barrel, cannonFlash: flash });
+    if (specialization === "golden") {
+      const gold = new THREE.MeshStandardMaterial({ color: 0xe7b52e, roughness: .45, metalness: .45, flatShading: true });
+      const paleGold = new THREE.MeshStandardMaterial({ color: 0xffd865, roughness: .4, metalness: .4, flatShading: true });
+      group.traverse(object => {
+        if (!object.isMesh || object === flash) return;
+        object.material = object.material === bore ? this.mat.goldDark : gold;
+        if (object.geometry.type === "SphereGeometry") {
+          const radius = object.geometry.parameters.radius;
+          object.geometry.dispose();
+          object.geometry = new THREE.IcosahedronGeometry(radius, 0);
+        } else if (object.geometry.type === "CylinderGeometry") {
+          const p = object.geometry.parameters;
+          object.geometry.dispose();
+          object.geometry = new THREE.CylinderGeometry(p.radiusTop, p.radiusBottom, p.height, 6);
+        }
+      });
+      for (const side of [-1, 1]) {
+        const crystal = this.mesh(new THREE.OctahedronGeometry(.2, 0), paleGold, -.12, .38, side * .38, turret);
+        crystal.scale.set(.7, 1.4, .7);
+        crystal.rotation.z = side * .25;
+      }
+      this.mesh(new THREE.OctahedronGeometry(.14, 0), paleGold, -.25, .66, 0, barrel);
+      group.userData.goldenCannon = true;
+    }
   }
 
   buildTinyCastle(group) {
@@ -2158,13 +2395,14 @@ class ThreeGraphics {
     }
 
     let sword = null;
+    let swordBlade = null;
     if (!isZombie && !isVampireMinion) {
       sword = new THREE.Group();
       sword.position.set(0, -.28, .03);
       sword.rotation.z = -.18;
       rightArm.add(sword);
-      const blade = this.mesh(new THREE.BoxGeometry(.035, isGladiator ? .48 : .4, .025), this.mat.iron, 0, .2, 0, sword);
-      blade.rotation.z = 0;
+      swordBlade = this.mesh(new THREE.BoxGeometry(.035, isGladiator ? .48 : .4, .025), this.mat.iron, 0, .2, 0, sword);
+      swordBlade.rotation.z = 0;
       this.mesh(new THREE.BoxGeometry(.16, .035, .04), this.mat.gold, 0, 0, 0, sword);
       this.mesh(new THREE.CylinderGeometry(.025, .025, .13, 6), this.mat.wood, 0, -.08, 0, sword);
     } else if (isVampireMinion) {
@@ -2199,6 +2437,7 @@ class ThreeGraphics {
     group.userData.leftLeg = leftLeg;
     group.userData.rightLeg = rightLeg;
     group.userData.sword = sword;
+    group.userData.swordBlade = swordBlade;
     group.userData.vampireMinion = isVampireMinion;
     return group;
   }
@@ -3526,6 +3765,22 @@ class ThreeGraphics {
           object.userData.shell = shell;
           const randomSpin = () => (Math.random() * .12 + .075) * (Math.random() < .5 ? -1 : 1);
           object.userData.spin = new THREE.Vector3(randomSpin(), randomSpin(), randomSpin());
+        } else if (projectile.variant === "knightSpear") {
+          const bladeMaterial = new THREE.MeshStandardMaterial({ color: 0xdce8ef, metalness: .72, roughness: .24, flatShading: true });
+          const blade = this.mesh(new THREE.ConeGeometry(.062, .62, 4), bladeMaterial, 0, 0, .08, object);
+          blade.rotation.x = Math.PI / 2;
+          blade.castShadow = true;
+          const guard = this.mesh(new THREE.BoxGeometry(.22, .04, .05), this.mat.gold, 0, 0, -.22, object);
+          guard.castShadow = true;
+          const grip = this.mesh(new THREE.CylinderGeometry(.023, .026, .22, 6), this.mat.wood, 0, 0, -.34, object);
+          grip.rotation.x = Math.PI / 2;
+          const pommel = this.mesh(new THREE.OctahedronGeometry(.045, 0), this.mat.goldLight, 0, 0, -.47, object);
+          object.userData.knightSpear = true;
+        } else if (projectile.variant === "mortarShell") {
+          this.mesh(new THREE.IcosahedronGeometry(.19, 1), this.mat.iron, 0, 0, 0, object);
+          this.mesh(new THREE.TorusGeometry(.18, .025, 5, 10), this.mat.goldDark, 0, 0, 0, object);
+        } else if (projectile.variant === "goldenCannonball") {
+          this.mesh(new THREE.IcosahedronGeometry(.13, 0), this.mat.goldLight, 0, 0, 0, object);
         } else if (projectile.variant === "cannonball") {
           this.mesh(new THREE.SphereGeometry(.115, 12, 8), this.mat.iron, 0, 0, 0, object);
         } else if (projectile.variant === "slingRock" || projectile.variant === "ogreRock") {
@@ -3601,8 +3856,13 @@ class ThreeGraphics {
         this.projectileMeshes.set(projectile, object);
         this.scene.add(object);
       }
-      const p = this.worldFromGame(projectile.x, projectile.y, projectile.variant === "yetiSnowball" ? .92 : projectile.variant === "castleCannon" ? .7 : projectile.type === "ufo" ? .82 : projectile.type === "mage" ? .38 : projectile.type === "witchMagic" ? .58 : projectile.variant === "ogreRock" ? .78 : projectile.variant === "slingRock" ? .5 : .62);
+      const p = this.worldFromGame(projectile.x, projectile.y, projectile.variant === "yetiSnowball" ? .92 : projectile.variant === "castleCannon" ? .7 : projectile.type === "ufo" ? .82 : projectile.type === "mage" ? .38 : projectile.type === "witchMagic" ? .58 : projectile.variant === "ogreRock" ? .78 : projectile.variant === "slingRock" ? .5 : projectile.variant === "knightSpear" ? .72 : .62);
       object.position.copy(p);
+      if (projectile.variant === "mortarShell") {
+        object.position.y = projectile.height;
+        object.rotation.z += .04;
+        object.rotation.x += .06;
+      }
       if (projectile.variant === "yetiSnowball") {
         object.rotation.x += .11;
         object.rotation.y += .08;

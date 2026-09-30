@@ -104,9 +104,11 @@ document.getElementById("evolvedBoomersUpgradeButton").addEventListener("click",
 document.getElementById("slingUpgradeButton").addEventListener("click", chooseSlingshooterPath);
 document.getElementById("stoneThrowUpgradeButton").addEventListener("click", chooseStoneThrowPath);
 document.getElementById("zeusBowUpgradeButton").addEventListener("click", chooseZeusBowPath);
+document.getElementById("goldenCannonUpgradeButton").addEventListener("click", () => chooseCannonPath("golden"));
 document.getElementById("nightspawnUpgradeButton").addEventListener("click", chooseNightspawnPath);
 document.getElementById("twinLaserUpgradeButton").addEventListener("click", chooseTwinLaserPath);
 document.getElementById("massiveBeamUpgradeButton").addEventListener("click", chooseMassiveBeamPath);
+document.getElementById("swordthrowerUpgradeButton").addEventListener("click", chooseSwordthrowerPath);
 document.getElementById("hireWorkerButton").addEventListener("click", hireWorker);
 document.getElementById("treasureCoveUpgradeButton").addEventListener("click", upgradeTreasureCove);
 document.getElementById("sellButton").addEventListener("click", sellTower);

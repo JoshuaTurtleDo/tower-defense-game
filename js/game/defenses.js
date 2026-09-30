@@ -48,6 +48,7 @@ function placeTower(col, row) {
     batCursePulse: 0,
     enemiesBatCursed: 0,
     cannonCooldown: 0,
+    attackSwing: 0,
     minionsRaised: 0,
     items: [],
     spent: cost
@@ -98,6 +99,17 @@ function towerStats(tower) {
     laserCount: tower.type === "ufo" && tower.specialization === "twinlaser" ? 2 : 1
   };
   if (tower.type === "cannon") stats.splash = base.splash + n * CELL * .1;
+  if (tower.type === "cannon" && cannonPaths[tower.specialization]) {
+    const path = cannonPaths[tower.specialization];
+    Object.assign(stats, { damage: path.damage, cooldown: path.cooldown, range: path.range, splash: path.splash });
+  }
+  if (tower.type === "knight" && knightPaths[tower.specialization]) {
+    const path = knightPaths[tower.specialization];
+    if (tower.specialization === "swordthrower") {
+      stats.range = path.range;
+      stats.projectileSpeed = path.projectileSpeed;
+    }
+  }
   if (tower.type === "mage" && tower.specialization === "arcane") {
     stats.damage *= base.arcaneDamageMultiplier;
   } else if (tower.type === "mage" && tower.specialization === "frost") {
@@ -132,7 +144,7 @@ function towerStats(tower) {
     stats.projectileSpeed = base.stoneProjectileSpeed;
   }
   if (tower.type === "ballista") {
-    if (tower.specialization === "zeusBow") stats.damage = base.zeusDamage;
+    if (tower.specialization === "zeusBow") stats.damage = base.zeusDamage * Math.pow(UPGRADE_COST_GROWTH, 2);
     stats.burnRatio = tower.specialization === "flameBazooka" ? base.flameBurnRatio : 0;
     stats.burnDuration = tower.specialization === "flameBazooka" ? base.flameBurnDuration : 0;
     stats.shockDuration = tower.specialization === "zeusBow" ? base.shockDuration : 0;
@@ -148,7 +160,7 @@ function towerStats(tower) {
   stats.damage *= relicMultiplier(tower, "damage");
   if (stats.splashDamage !== undefined) stats.splashDamage *= relicMultiplier(tower, "damage");
   if (tower.type === "vampire" && hasRelic(tower, "draculaCloak")) {
-    const maxLevelDamage = base.damage * Math.pow(1.55, 2);
+    const maxLevelDamage = base.damage * Math.pow(1.55, MAX_COMBAT_TOWER_LEVEL - 1);
     stats.damage = maxLevelDamage * relicMultiplier(tower, "draculaPower") * relicMultiplier(tower, "damage");
   }
   stats.range *= relicMultiplier(tower, "range");
@@ -164,28 +176,42 @@ function towerStats(tower) {
     stats.range *= auraMultiplier;
     stats.cooldown /= auraMultiplier;
   }
+  if (tower.type === "knight" && tower.specialization === "runeblade") {
+    stats.magicDamage = stats.damage * knightPaths.runeblade.magicDamageRatio;
+  }
   return stats;
 }
 
 function upgradeCost(tower) {
   if (tower.type === "mine" || tower.type === "castle") return null;
+  if (tower.level >= MAX_COMBAT_TOWER_LEVEL) return null;
   const base = towerTypes[tower.type];
-  return tower.level >= 3 ? null : Math.round(base.cost * (.85 + tower.level * .55) * (base.upgradeCostMultiplier || 1));
+  const cost = base.cost * UPGRADE_COST_BASE_MULTIPLIER * Math.pow(UPGRADE_COST_GROWTH, tower.level - 1) * (base.upgradeCostMultiplier || 1);
+  return Math.round(cost * (tower.type === "cannon" && tower.level === SPECIALIZATION_CHOICE_LEVEL ? cannonPaths.mortar.costMultiplier : 1));
+}
+
+function cannonPathCost(tower, pathKey) {
+  const path = cannonPaths[pathKey];
+  if (!path || !tower || tower.type !== "cannon" || tower.level !== SPECIALIZATION_CHOICE_LEVEL) return null;
+  const base = towerTypes.cannon;
+  return Math.round(base.cost * UPGRADE_COST_BASE_MULTIPLIER * Math.pow(UPGRADE_COST_GROWTH, tower.level - 1) * (base.upgradeCostMultiplier || 1) * path.costMultiplier);
 }
 
 function upgradeTower() {
   const tower = state.selectedTower;
   if (!tower || tower.type === "mine" || tower.type === "castle") return;
+  if (tower.type === "cannon" && tower.level === SPECIALIZATION_CHOICE_LEVEL) return chooseCannonPath("mortar");
   const cost = upgradeCost(tower);
   if (cost === null || state.gold < cost) return;
   state.gold -= cost;
   tower.spent += cost;
-  if (tower.type === "mage" && tower.level === 2) tower.specialization = "arcane";
-  if (tower.type === "barracks" && tower.level === 2) tower.specialization = "gladiators";
-  if (tower.type === "archer" && tower.level === 2) tower.specialization = "riflemen";
-  if (tower.type === "vampire" && tower.level === 2) tower.specialization = "bloodstorm";
-  if (tower.type === "ogre" && tower.level === 2) tower.specialization = "togga";
-  if (tower.type === "ballista" && tower.level === 2) tower.specialization = "flameBazooka";
+  if (tower.type === "mage" && tower.level === SPECIALIZATION_CHOICE_LEVEL) tower.specialization = "arcane";
+  if (tower.type === "barracks" && tower.level === SPECIALIZATION_CHOICE_LEVEL) tower.specialization = "gladiators";
+  if (tower.type === "archer" && tower.level === SPECIALIZATION_CHOICE_LEVEL) tower.specialization = "riflemen";
+  if (tower.type === "vampire" && tower.level === SPECIALIZATION_CHOICE_LEVEL) tower.specialization = "bloodstorm";
+  if (tower.type === "ogre" && tower.level === SPECIALIZATION_CHOICE_LEVEL) tower.specialization = "togga";
+  if (tower.type === "ballista" && tower.level === SPECIALIZATION_CHOICE_LEVEL) tower.specialization = "flameBazooka";
+  if (tower.type === "knight" && tower.level === SPECIALIZATION_CHOICE_LEVEL) tower.specialization = "runeblade";
   tower.level++;
   if (tower.type === "barracks") ensureBarracksKnights(tower, true);
   if (tower.type === "ogre" && tower.specialization === "togga") ensureToggaWarrior(tower, true);
