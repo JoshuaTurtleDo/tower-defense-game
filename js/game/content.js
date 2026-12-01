@@ -25,6 +25,11 @@ const knightPaths = {
 };
 
 // Permanent level-five cannon choices; values precede relic/castle bonuses.
+const necronomicon = {
+  cost: 1050, damageRatio: .32, rangeMultiplier: 1.5, cooldownMultiplier: 3,
+  duration: 3, tickInterval: .5, castDuration: .48, projectileSpeed: 420, color: "#82e451"
+};
+
 const cannonPaths = {
   mortar: { name: "Royal Mortar", costMultiplier: 1.25, damage: 800, cooldown: 5, range: CELL * 3, splash: CELL * 2.5, flightDuration: 2.2, arcHeight: 3.5 },
   golden: { name: "Golden Cannon", costMultiplier: 1.5, damage: 435, cooldown: 1.6, range: CELL * 2.2, splash: CELL * 1.3 }

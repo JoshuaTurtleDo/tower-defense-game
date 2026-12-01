@@ -38,6 +38,46 @@ function updateBallistaStatusEffects(enemy, dt) {
   enemy.burnEffects = enemy.burnEffects.filter(effect => effect.remainingTime > 0 && effect.remainingDamage > .001);
 }
 
+function updateNecronomiconCast(tower, stats, swordTarget, target, dt) {
+  tower.bookCooldown = Math.max(0, (tower.bookCooldown || 0) - dt);
+  tower.bookCast = Math.max(0, (tower.bookCast || 0) - dt);
+  if (!target || target.dead || tower.bookCooldown > 0) return;
+  tower.bookAngle = Math.atan2(target.y - tower.y, target.x - tower.x);
+  if (!swordTarget) tower.angle = tower.bookAngle;
+  fireProjectile(tower, target, stats, null, {
+    variant: "necronomiconHex", damage: stats.bookDamage, damageType: "magic",
+    color: necronomicon.color, speed: necronomicon.projectileSpeed, splash: 0, forwardOffset: 11, sideOffset: 12
+  });
+  tower.bookCooldown = stats.bookCooldown;
+  tower.bookCast = necronomicon.castDuration;
+}
+
+function applyNecronomiconHex(enemy, projectile) {
+  if (!enemy.necronomiconHexes) enemy.necronomiconHexes = [];
+  const tickCount = necronomicon.duration / necronomicon.tickInterval;
+  enemy.necronomiconHexes.push({
+    owner: projectile.owner,
+    damagePerTick: projectile.damage / tickCount,
+    timeToTick: necronomicon.tickInterval,
+    ticksRemaining: tickCount
+  });
+}
+
+function updateNecronomiconHexes(enemy, dt) {
+  if (!enemy.necronomiconHexes?.length) return;
+  for (const hex of enemy.necronomiconHexes) {
+    hex.timeToTick -= dt;
+    while (hex.timeToTick <= 1e-9 && hex.ticksRemaining > 0 && !enemy.dead) {
+      damageEnemy(enemy, hex.damagePerTick, hex.owner, "magic");
+      hex.ticksRemaining--;
+      hex.timeToTick += necronomicon.tickInterval;
+      burst(enemy.x, enemy.y, necronomicon.color, 4);
+    }
+    if (enemy.dead) return;
+  }
+  enemy.necronomiconHexes = enemy.necronomiconHexes.filter(hex => hex.ticksRemaining > 0);
+}
+
 function curseEnemiesIntoBats(tower) {
   if (!hasRelic(tower, "draculaCloak")) return [];
   const candidates = state.enemies.filter(enemy => !enemy.dead && !enemy.reached && !enemy.thrown && enemy.batFormTimer <= 0);

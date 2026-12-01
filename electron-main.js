@@ -472,6 +472,77 @@ function createWindow() {
               return "Knight path error: " + (error.stack || error.message);
             }
           })(),
+          necronomiconUpgrade: (() => {
+            try {
+              resetGame("campaign");
+              const button = document.getElementById("necronomiconUpgradeButton");
+              state.gold = 10000;
+              state.selectedBuild = "knight";
+              placeTower(1, 1);
+              const knight = state.towers[0];
+              upgradeNecronomicon();
+              const locked = !knight.necronomicon && button.classList.contains("hidden");
+              for (let level = 1; level < SPECIALIZATION_CHOICE_LEVEL; level++) upgradeTower();
+              chooseSkeletonKnightPath();
+              const swordStats = towerStats(knight);
+              const available = !button.classList.contains("hidden") && !button.disabled;
+              state.gold = necronomicon.cost - 1;
+              showInspectPanel(knight);
+              upgradeNecronomicon();
+              const needsGold = button.disabled && !knight.necronomicon;
+              graphics3D.render(state, hoverCell, canPlace, towerStats);
+              const oldModel = graphics3D.towerMeshes.get(knight);
+              state.gold = necronomicon.cost;
+              showInspectPanel(knight);
+              const spent = knight.spent;
+              button.click();
+              upgradeNecronomicon();
+              const stats = towerStats(knight);
+              const purchased = knight.necronomicon && knight.level === 5 && state.gold === 0 && knight.spent === spent + necronomicon.cost && button.classList.contains("hidden");
+              const swordRetained = swordStats.damage === stats.damage && swordStats.range === stats.range && swordStats.cooldown === stats.cooldown;
+              const close = spawnEnemy("ogre");
+              const far = spawnEnemy("skeleton");
+              const placeEnemy = (enemy, distance, dy = 0) => Object.assign(enemy, { x: knight.x + distance, y: knight.y + dy, speed: 0, hp: 10000, maxHp: 10000 });
+              placeEnemy(close, 55);
+              placeEnemy(far, 150, 12);
+              knight.cooldown = 0;
+              update(.01);
+              const spell = state.projectiles.find(projectile => projectile.variant === "necronomiconHex");
+              const splitTargets = close.hp < 10000 && far.hp === 10000 && spell?.target === far && spell.damageType === "magic";
+              graphics3D.render(state, hoverCell, canPlace, towerStats);
+              const model = graphics3D.towerMeshes.get(knight);
+              const figure = model?.userData.playerKnight;
+              const twoItemsVisible = model !== oldModel && figure?.userData.spellbook?.parent === figure?.userData.bookRig &&
+                figure.userData.hands[0].parent === figure.userData.bookRig && figure.userData.hands[1].parent === model.userData.knightSword;
+              const greenProjectile = graphics3D.projectileMeshes.get(spell)?.userData.necronomiconHex === true;
+              knight.cooldown = 99;
+              knight.bookCooldown = 99;
+              update(.4);
+              const delayedImpact = far.hp === 10000 && far.necronomiconHexes?.length === 1;
+              update(2.99);
+              const tickDamage = stats.bookDamage * (1 - far.magicResistance) / 6;
+              const fiveTicks = Math.abs(10000 - far.hp - 5 * tickDamage) < .01;
+              update(.01);
+              const sixTicks = Math.abs(10000 - far.hp - 6 * tickDamage) < .01 && !far.necronomiconHexes?.length && far.lastDamageType === "magic";
+              state.enemies = [close];
+              state.projectiles = [];
+              knight.bookCooldown = knight.cooldown = 0;
+              const hpBefore = close.hp;
+              update(.01);
+              const soloTarget = close.hp < hpBefore && state.projectiles.some(projectile => projectile.variant === "necronomiconHex" && projectile.target === close);
+              state.enemies = [far];
+              state.projectiles = [];
+              knight.bookCooldown = knight.cooldown = 0;
+              update(.01);
+              const castsOutsideSwordRange = !far.necronomiconHexes?.length && state.projectiles.some(projectile => projectile.target === far);
+              const checks = { locked, available, needsGold, purchased, swordRetained, splitTargets, twoItemsVisible, greenProjectile, delayedImpact, fiveTicks, sixTicks, soloTarget, castsOutsideSwordRange };
+              return Object.values(checks).every(Boolean) || "Necronomicon mismatch: " + JSON.stringify(checks);
+            } catch (error) {
+              return "Necronomicon error: " + (error.stack || error.message);
+            } finally {
+              resetGame("campaign");
+            }
+          })(),
           thiefLeader: (() => {
             try {
               resetGame();
@@ -2244,7 +2315,7 @@ function createWindow() {
             }
           })()
         })`);
-        const ok = result.sandboxMode === true && result.thiefLeader === true && result.cannonDefense === true && result.knightDefense === true && result.knightPaths === true && result.title === "Stonewatch Keep" && result.hasCanvas && result.hasThree && result.nonGlowingGraphics === true &&
+        const ok = result.necronomiconUpgrade === true && result.sandboxMode === true && result.thiefLeader === true && result.cannonDefense === true && result.knightDefense === true && result.knightPaths === true && result.title === "Stonewatch Keep" && result.hasCanvas && result.hasThree && result.nonGlowingGraphics === true &&
           result.hasGraphics && result.hasWheelZoom && result.hasCameraReset && result.speedHotkey === true && result.towerCards >= 10 && result.menuModes === true && result.supportCastle === true && result.ufoDefense === true && result.ufoPaths === true && result.bossSummons === true && result.bossBarracksRetaliation === true && result.monsterIndex === true && result.treeObstacles === true && result.archerVolley === true && result.archerPaths === true && result.ballistaPaths === true && result.vampireDrain === true && result.vampirePaths === true && result.ghostFear === true && result.damageTypes === true && result.combatBalance === true && result.arcaneWizard === true && result.placementScaling === true && result.ogrePaths === true && result.barracksPaths === true && result.dragonFire === true && result.bossRoster === true && result.yetiBoss === true && result.campaignWaves === true && result.merchantEscort === true && result.merchantRelicStore === true && result.relicTiers === true && result.uniqueRelic === true && result.umbralRelic === true && result.treasureCove === true && result.incomeScaling === true && result.themedEvents === true && result.passiveTree === true;
         finishSmokeTest(ok ? 0 : 1, { ok, ...result });
       } catch (error) {

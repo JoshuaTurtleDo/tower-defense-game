@@ -22,8 +22,9 @@ function fireProjectile(tower, target, stats, archerIndex = null, overrides = {}
   else if (lightningBallista) variant = "lightningBolt";
   else if (tower.type === "ufo") variant = tower.specialization === "massivebeam" ? "ufoMassiveLaser" : "ufoLaser";
   variant = overrides.variant || variant;
-  let originX = tower.x + Math.cos(tower.angle) * 17;
-  let originY = tower.y + Math.sin(tower.angle) * 17;
+  const launchDistance = overrides.forwardOffset ?? 17;
+  let originX = tower.x + Math.cos(tower.angle) * launchDistance;
+  let originY = tower.y + Math.sin(tower.angle) * launchDistance;
   if (tower.type === "archer" && archerIndex !== null) {
     const formation = [{ lateral: -19, forward: -5 }, { lateral: 0, forward: 9 }, { lateral: 19, forward: -5 }][archerIndex];
     const forward = 17 + formation.forward;
@@ -96,6 +97,11 @@ function continueArcaneBounce(projectile, target) {
 }
 
 function hitEnemy(projectile, target) {
+  if (projectile.variant === "necronomiconHex") {
+    applyNecronomiconHex(target, projectile);
+    burst(target.x, target.y, projectile.color, 12);
+    return false;
+  }
   if (projectile.variant === "arcaneBounce") {
     burst(target.x, target.y, projectile.color, 7);
     damageEnemy(target, projectile.damage, projectile.owner, projectile.damageType);

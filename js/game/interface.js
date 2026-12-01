@@ -46,6 +46,11 @@ function showInspectPanel(tower) {
   const swordthrowerButton = document.getElementById("swordthrowerUpgradeButton");
   const skeletonKnightButton = document.getElementById("skeletonKnightUpgradeButton");
   skeletonKnightButton.classList.add("hidden");
+  const bookButton = document.getElementById("necronomiconUpgradeButton");
+  const bookCost = necronomiconCost(tower);
+  bookButton.classList.toggle("hidden", bookCost === null);
+  bookButton.disabled = bookCost === null || state.gold < bookCost;
+  if (bookCost !== null) document.getElementById("necronomiconUpgradeCost").textContent = `${bookCost.toLocaleString()} gold`;
   const branchHint = document.getElementById("branchHint");
   const specialRow = document.getElementById("specialStatRow");
   const damageTypeRow = document.getElementById("damageTypeStatRow");
@@ -160,6 +165,11 @@ function showInspectPanel(tower) {
     document.getElementById("damageLabel").textContent = umbralEmpowered ? "Possess targets" : isGhost ? "Fear targets" : isBarracks ? `${barracksUnit} damage` : isToggaWarrior ? "Ground-pound damage" : isStoneThrowOgre ? "Direct-hit damage" : isOgreTower ? "Impact damage" : "Damage";
     document.getElementById("rangeLabel").textContent = umbralEmpowered ? "Umbral range" : isGhost ? "Fear range" : isBarracks ? "Command range" : isToggaWarrior ? "Patrol range" : isStoneThrowOgre ? "Blast radius" : isOgreTower ? "Grab range" : "Range";
     document.getElementById("speedLabel").textContent = "Attack time";
+    if (tower.necronomicon) {
+      document.getElementById("damageLabel").textContent = "Sword damage";
+      document.getElementById("rangeLabel").textContent = "Sword range";
+      document.getElementById("speedLabel").textContent = "Sword attack time";
+    }
     document.getElementById("killsLabel").textContent = umbralEmpowered ? "Enemies possessed" : isGhost ? "Enemies feared" : "Enemies felled";
     document.getElementById("damageStat").textContent = isGhost ? stats.fearCount : Math.round(stats.damage);
     document.getElementById("rangeStat").textContent = isStoneThrowOgre ? `${Math.round(stats.splash / CELL * 10) / 10} tile` : Math.round(stats.range);
@@ -184,13 +194,17 @@ function showInspectPanel(tower) {
     const completedBallistaPath = tower.type === "ballista" && tower.level === MAX_COMBAT_TOWER_LEVEL;
     const completedUfoPath = isUfo && tower.level === MAX_COMBAT_TOWER_LEVEL;
     const completedKnightPath = isKnight && tower.level === MAX_COMBAT_TOWER_LEVEL;
-    upgradeButton.classList.toggle("hidden", choosingUfoPath || choosingEvolvedBoomers);
+    upgradeButton.classList.toggle("hidden", choosingUfoPath || choosingEvolvedBoomers || bookCost !== null);
     document.getElementById("selectedName").textContent = isEvolvedBoomers ? "Evolved Boomers" : isToggaWarrior ? "Togga's Strongest Warrior" : isStoneThrowOgre ? "StoneThrow Ogre" : umbralEmpowered ? "Umbral Horror" : draculaEmpowered ? "Dracula Vampire" : completedArcherPath ? tower.specialization === "slingshooters" ? "Royal Slingshooters" : "Royal Riflemen" : completedBallistaPath ? tower.specialization === "zeusBow" ? "Zeus's Bow" : "Flame Bazooka" : completedUfoPath ? tower.specialization === "twinlaser" ? "Twin-Laser UFO" : "Massive-Beam UFO" : completedKnightPath ? knightPaths[tower.specialization].name : base.name;
     document.getElementById("upgradeLabel").textContent = choosingMagePath ? "Arcane Path" : choosingBarracksPath ? "Gladiator Path" : choosingArcherPath ? "Riflemen Path" : choosingVampirePath ? "Bloodstorm Path" : choosingOgrePath ? "Togga's Strongest Warrior" : choosingBallistaPath ? "Flame Bazooka" : choosingUfoPath ? "UFO Path" : choosingKnightPath ? knightPaths.runeblade.name : completedMagePath ? `${tower.specialization === "frost" ? "Frost" : "Arcane"} Path` : completedBarracksPath ? `${tower.specialization === "graveyard" ? "Gravestone" : "Gladiator"} Path` : completedArcherPath ? `${tower.specialization === "slingshooters" ? "Slingshooter" : "Riflemen"} Path` : completedVampirePath ? `${tower.specialization === "nightspawn" ? "Nightspawn" : "Bloodstorm"} Path` : completedOgrePath ? `${tower.specialization === "togga" ? "Togga Warrior" : "StoneThrow"} Path` : completedBallistaPath ? `${tower.specialization === "zeusBow" ? "Zeus's Bow" : "Flame Bazooka"} Path` : completedUfoPath ? `${tower.specialization === "twinlaser" ? "Twin Lasers" : "Massive Beam"} Path` : completedKnightPath ? knightPaths[tower.specialization].name : "Upgrade";
     document.getElementById("upgradeCost").textContent = cost === null ? "Max level" : `${cost} gold`;
     upgradeButton.disabled = cost === null || state.gold < cost;
     branchHint.classList.toggle("hidden", !choosingMagePath && !choosingBarracksPath && !choosingArcherPath && !choosingVampirePath && !choosingOgrePath && !choosingBallistaPath && !choosingUfoPath && !choosingKnightPath && !choosingEvolvedBoomers);
     branchHint.textContent = choosingMagePath ? "Choose this wizard's final discipline. This choice is permanent." : choosingBarracksPath ? "Choose this barracks' final warband. This choice is permanent." : choosingArcherPath ? "Choose this squad's final weapon. This choice is permanent." : choosingVampirePath ? "Choose this Vampire's final blood discipline. This choice is permanent." : choosingOgrePath ? "Choose Togga's permanent final fighting style." : choosingBallistaPath ? "Choose this Ballista's final ammunition." : choosingKnightPath ? "Permanent choice: Runeblade adds 50% magic damage; Swordthrower gains range; Skeleton Knight makes slower, heavier strikes split 50% physical / 50% magic." : choosingEvolvedBoomers ? "Further evolve the Gravestone's Zombies into volatile Boomers." : "Choose this UFO's final weapon. This choice is permanent.";
+    if (bookCost !== null) {
+      branchHint.classList.remove("hidden");
+      branchHint.textContent = `Add a green hex that deals magic damage for ${necronomicon.duration} seconds and seeks a different target from the sword.`;
+    }
     frostButton.classList.toggle("hidden", !choosingMagePath);
     document.getElementById("frostUpgradeCost").textContent = cost === null ? "Max level" : `${cost} gold`;
     frostButton.disabled = cost === null || state.gold < cost;
@@ -288,6 +302,11 @@ function showInspectPanel(tower) {
           : tower.specialization === "skeleton"
             ? `Two-handed greatsword • ${Math.round(stats.physicalDamage)} physical + ${Math.round(stats.magicDamage)} magic • heavy single-target swing`
             : "Sword strike • attacks the nearest enemy";
+      if (tower.necronomicon) {
+        document.getElementById("selectedLevel").textContent = `Level ${tower.level} • Necronomicon`;
+        document.getElementById("specialStat").textContent =
+          `Green hex: ${Math.round(stats.bookDamage)} magic damage over ${necronomicon.duration}s • ${Math.round(stats.bookRange)} range • casts every ${stats.bookCooldown.toFixed(2)}s • prefers a different target`;
+      }
     } else if (isUfo) {
       if (tower.specialization === "twinlaser") document.getElementById("specialStat").textContent = "Twin rapid lasers: green + red";
       else if (tower.specialization === "massivebeam") document.getElementById("specialStat").textContent = "Massive laser with 105 area splash";

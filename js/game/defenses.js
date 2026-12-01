@@ -185,6 +185,11 @@ function towerStats(tower) {
   } else if (tower.type === "knight" && tower.specialization === "skeleton") {
     stats.magicDamage = stats.damage * knightPaths.skeleton.magicDamageShare;
     stats.physicalDamage = stats.damage - stats.magicDamage;
+    if (tower.necronomicon) {
+      stats.bookDamage = stats.damage * necronomicon.damageRatio;
+      stats.bookRange = stats.range * necronomicon.rangeMultiplier;
+      stats.bookCooldown = stats.cooldown * necronomicon.cooldownMultiplier;
+    }
   }
   return stats;
 }

@@ -20,6 +20,8 @@ const passiveTreePreview = process.argv.includes("--passive-tree");
 const knightCloseup = process.argv.includes("--knight-closeup");
 const knightPathCloseup = process.argv.find(argument => argument.startsWith("--knight-path="))?.split("=")[1] || null;
 const knightPose = process.argv.find(argument => argument.startsWith("--knight-pose="))?.split("=")[1] || "strike";
+const bookCloseup = knightPathCloseup === "necronomicon";
+const skeletalCloseup = knightPathCloseup === "skeleton" || bookCloseup;
 
 async function capturePreview() {
   const window = new BrowserWindow({
@@ -354,15 +356,20 @@ async function capturePreview() {
       upgradeTower();
       upgradeTower();
       if ("${knightPathCloseup}" === "swordthrower") chooseSwordthrowerPath();
-      else if ("${knightPathCloseup}" === "skeleton") chooseSkeletonKnightPath();
+      else if (${skeletalCloseup}) chooseSkeletonKnightPath();
       else if ("${knightPathCloseup}" !== "choice") upgradeTower();
-      spawnEnemy("${knightPathCloseup}" === "skeleton" ? "orc" : "ogre");
+      if (${bookCloseup}) upgradeNecronomicon();
+      spawnEnemy(${skeletalCloseup} ? "orc" : "ogre");
       const target = state.enemies[0];
       const targetOffset = "${knightPathCloseup}" === "swordthrower" ? CELL * 2.4 : 54;
       Object.assign(target, { x: knight.x + targetOffset, y: knight.y, pathIndex: 7, moving: false, speed: 0, hp: 100000, maxHp: 100000 });
+      if (${bookCloseup}) {
+        const alternate = spawnEnemy("skeleton");
+        Object.assign(alternate, { x: knight.x + 63, y: knight.y + 34, pathIndex: 7, moving: false, speed: 0, hp: 100000, maxHp: 100000 });
+      }
       knight.cooldown = 0;
       update(.01);
-      knight.attackSwing = "${knightPathCloseup}" === "skeleton"
+      knight.attackSwing = ${skeletalCloseup}
         ? knightPaths.skeleton.swingDuration * ("${knightPose}" === "idle" ? 0 : "${knightPose}" === "windup" ? .8 : .4)
         : .21;
       knight.angle = 0;
@@ -374,10 +381,14 @@ async function capturePreview() {
       const focus = graphics3D.worldFromGame(knight.x + (targetOffset > CELL ? targetOffset / 2 : 22), knight.y, .58);
       graphics3D.orbitTarget.copy(focus);
       graphics3D.setOrbitFromPosition(new THREE.Vector3(focus.x + 2.2, focus.y + 1.55, focus.z - 2.6));
-      if ("${knightPathCloseup}" === "skeleton") {
+      if (${skeletalCloseup}) {
         graphics3D.setHealthBarsVisible(false);
         state.particles = [];
-        if ("${knightPose}" !== "strike") state.enemies = [];
+        if ("${knightPose}" !== "strike") {
+          state.enemies = [];
+          state.projectiles = [];
+          knight.bookCast = 0;
+        }
         const skeletonFocus = graphics3D.worldFromGame(knight.x, knight.y, .39);
         graphics3D.orbitTarget.copy(skeletonFocus);
         graphics3D.setOrbitFromPosition(new THREE.Vector3(skeletonFocus.x + 1.35, skeletonFocus.y + .62, skeletonFocus.z + .85));

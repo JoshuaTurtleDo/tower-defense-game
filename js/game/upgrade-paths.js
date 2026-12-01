@@ -199,6 +199,23 @@ function chooseSkeletonKnightPath() {
   updateUI();
 }
 
+function necronomiconCost(tower) {
+  if (tower?.type !== "knight" || tower.specialization !== "skeleton" || tower.level !== MAX_COMBAT_TOWER_LEVEL || tower.necronomicon) return null;
+  return necronomicon.cost;
+}
+
+function upgradeNecronomicon() {
+  const tower = state.selectedTower;
+  const cost = necronomiconCost(tower);
+  if (cost === null || state.gold < cost) return;
+  state.gold -= cost;
+  tower.spent += cost;
+  tower.necronomicon = true;
+  burst(tower.x, tower.y, necronomicon.color, 22);
+  showAnnouncement("Necronomicon acquired — the Skeleton Knight can now cast a lingering hex");
+  updateUI();
+}
+
 function sellTower() {
   const tower = state.selectedTower;
   if (!tower) return;

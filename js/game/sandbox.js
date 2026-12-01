@@ -116,6 +116,10 @@ function clearSandboxEnemies() {
   for (const tower of state.towers) {
     tower.freezeTimer = 0;
     tower.cooldown = 0;
+    if (tower.necronomicon) {
+      tower.bookCooldown = 0;
+      tower.bookCast = 0;
+    }
     if (tower.type === "vampire") {
       tower.bloodDrainTarget = null;
       tower.bloodDrainTargets = [];

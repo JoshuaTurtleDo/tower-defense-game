@@ -24,6 +24,30 @@ function updateThiefLeader(enemy, dt) {
   }
 }
 
+function knightTargets(tower, stats) {
+  const reach = stats.bookRange ?? stats.range;
+  let nearest = null;
+  let nearestDistance = Infinity;
+  let second = null;
+  let secondDistance = Infinity;
+  for (const enemy of state.enemies) {
+    if (enemy.dead || enemy.reached || enemy.thrown) continue;
+    const distance = Math.hypot(enemy.x - tower.x, enemy.y - tower.y);
+    if (distance > reach) continue;
+    if (distance < nearestDistance) {
+      second = nearest;
+      secondDistance = nearestDistance;
+      nearest = enemy;
+      nearestDistance = distance;
+    } else if (distance < secondDistance) {
+      second = enemy;
+      secondDistance = distance;
+    }
+  }
+  const swordTarget = nearestDistance <= stats.range ? nearest : null;
+  return { swordTarget, bookTarget: swordTarget ? second || swordTarget : nearest };
+}
+
 function update(dt) {
   if (state.paused || state.ended || state.storeOpen || state.monsterIndexOpen || state.menuOpen) return;
   state.elapsed += dt;
@@ -44,6 +68,7 @@ function update(dt) {
     enemy.hitFlash = Math.max(0, enemy.hitFlash - dt);
     updateBatForm(enemy, dt);
     updateBallistaStatusEffects(enemy, dt);
+    if (!enemy.dead) updateNecronomiconHexes(enemy, dt);
     if (enemy.dead) continue;
     updateThiefLeader(enemy, dt);
     enemy.attackSwing = Math.max(0, enemy.attackSwing - dt);
@@ -180,9 +205,7 @@ function update(dt) {
     if (tower.type === "knight") {
       tower.cooldown -= dt;
       const stats = towerStats(tower);
-      const target = state.enemies
-        .filter(enemy => !enemy.dead && !enemy.reached && !enemy.thrown && Math.hypot(enemy.x - tower.x, enemy.y - tower.y) <= stats.range)
-        .sort((a, b) => Math.hypot(a.x - tower.x, a.y - tower.y) - Math.hypot(b.x - tower.x, b.y - tower.y))[0];
+      const { swordTarget: target, bookTarget } = knightTargets(tower, stats);
       if (target) {
         tower.angle = Math.atan2(target.y - tower.y, target.x - tower.x);
         if (tower.cooldown <= 0) {
@@ -200,6 +223,9 @@ function update(dt) {
           }
           tower.cooldown = stats.cooldown;
         }
+      }
+      if (tower.necronomicon) {
+        updateNecronomiconCast(tower, stats, target, bookTarget, dt);
       }
       continue;
     }

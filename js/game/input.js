@@ -110,6 +110,7 @@ document.getElementById("twinLaserUpgradeButton").addEventListener("click", choo
 document.getElementById("massiveBeamUpgradeButton").addEventListener("click", chooseMassiveBeamPath);
 document.getElementById("swordthrowerUpgradeButton").addEventListener("click", chooseSwordthrowerPath);
 document.getElementById("skeletonKnightUpgradeButton").addEventListener("click", chooseSkeletonKnightPath);
+document.getElementById("necronomiconUpgradeButton").addEventListener("click", upgradeNecronomicon);
 document.getElementById("hireWorkerButton").addEventListener("click", hireWorker);
 document.getElementById("treasureCoveUpgradeButton").addEventListener("click", upgradeTreasureCove);
 document.getElementById("sellButton").addEventListener("click", sellTower);

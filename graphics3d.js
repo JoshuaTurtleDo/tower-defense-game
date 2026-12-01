@@ -510,7 +510,9 @@ class ThreeGraphics {
       let group = this.towerMeshes.get(tower);
       const tracksVisualSpecialization = tower.type === "cannon" || tower.type === "barracks" || tower.type === "archer" || tower.type === "ballista" || tower.type === "ogre" || tower.type === "mine" || tower.type === "knight";
       const visualSpecialization = tracksVisualSpecialization ? tower.specialization || null : null;
-      if (group && tracksVisualSpecialization && group.userData.visualSpecialization !== visualSpecialization) {
+      if (group && tracksVisualSpecialization &&
+          (group.userData.visualSpecialization !== visualSpecialization ||
+           Boolean(group.userData.hasNecronomicon) !== Boolean(tower.necronomicon))) {
         this.scene.remove(group);
         this.towerMeshes.delete(tower);
         group = null;
@@ -533,7 +535,9 @@ class ThreeGraphics {
         figure.position.y = .006 + Math.sin(now * 2.1 + tower.col) * .006;
         figure.rotation.z = Math.sin(now * 1.3 + tower.row) * .012;
         if (figure.userData.skeletonKnight) {
-          this.animateSkeletonKnight(figure, progress, tower.attackSwing > 0);
+          const cast = tower.bookCast > 0 ? Math.sin(Math.PI * .5 * tower.bookCast / necronomicon.castDuration) : 0;
+          const aim = (tower.bookAngle || 0) - tower.angle;
+          this.animateSkeletonKnight(figure, progress, tower.attackSwing > 0, cast, aim);
         } else {
           figure.userData.leftArm.rotation.x = -.04;
           figure.userData.rightArm.rotation.x = -.05 - swing * 1.75;
@@ -857,7 +861,7 @@ class ThreeGraphics {
     else if (tower.type === "archer" && tower.specialization === "slingshooters") this.buildSlingshooterTower(group);
     else if (tower.type === "archer") this.buildArcherTower(group);
     else if (tower.type === "mage") this.buildMageTower(group);
-    else if (tower.type === "knight") this.buildPlayerKnight(group, tower.specialization);
+    else if (tower.type === "knight") this.buildPlayerKnight(group, tower.specialization, tower.necronomicon);
     else if (tower.type === "ballista") this.buildBallista(group, tower.specialization);
     else if (tower.type === "cannon" && tower.specialization === "mortar") this.buildMortar(group);
     else if (tower.type === "cannon") this.buildCannon(group, tower.specialization);
@@ -914,8 +918,8 @@ class ThreeGraphics {
     return group;
   }
 
-  buildPlayerKnight(group, specialization = null) {
-    const knight = specialization === "skeleton" ? this.createSkeletonKnightModel() : this.createPlayerKnightModel();
+  buildPlayerKnight(group, specialization = null, hasNecronomicon = false) {
+    const knight = specialization === "skeleton" ? this.createSkeletonKnightModel(hasNecronomicon) : this.createPlayerKnightModel();
     const blade = knight.userData.swordBlade;
     if (blade && specialization === "runeblade") {
       blade.geometry.dispose();
@@ -944,9 +948,10 @@ class ThreeGraphics {
     group.userData.knightArmor = true;
     group.userData.knightHelmet = knight.userData.helmet;
     group.userData.knightShield = knight.userData.shield;
+    group.userData.hasNecronomicon = hasNecronomicon;
   }
 
-  createSkeletonKnightModel() {
+  createSkeletonKnightModel(hasNecronomicon) {
     const knight = new THREE.Group();
     knight.scale.setScalar(.86);
     const bone = new THREE.MeshStandardMaterial({ color: 0xe4dcc2, roughness: .9, flatShading: true });
@@ -1018,7 +1023,7 @@ class ThreeGraphics {
       mesh(new THREE.BoxGeometry(.026, .075, .13), steel, side * .139, 1.015, -.022, helmet);
     }
 
-    // A single moving hilt carries both hands, keeping their grip together through the swing.
+    // The first skeleton path grips a shared hilt. The book upgrade moves the left hand to its own rig.
     const rig = new THREE.Group();
     rig.position.set(0, .72, .015);
     torso.add(rig);
@@ -1054,20 +1059,63 @@ class ThreeGraphics {
       return { shoulder, upper, forearm, elbow, hand: hands[index], side };
     });
     Object.assign(knight.userData, { skeletonKnight: true, torso, head, helmet, sword, swordBlade: blade, twoHandedRig: rig, hands, arms });
+    if (hasNecronomicon) {
+      sword.position.x = .32;
+      const bookRig = new THREE.Group();
+      torso.add(bookRig);
+      bookRig.add(hands[0]);
+      hands[0].position.set(0, 0, 0);
+      knight.userData.bookRig = bookRig;
+      knight.userData.spellbook = this.buildNecronomicon(bookRig);
+    }
     this.animateSkeletonKnight(knight, 0, false);
     return knight;
   }
 
-  animateSkeletonKnight(knight, progress, attacking) {
-    const { torso, twoHandedRig: rig, arms } = knight.userData;
+  buildNecronomicon(parent) {
+    const book = new THREE.Group();
+    parent.add(book);
+    book.position.set(0, .047, .04);
+    const leather = new THREE.MeshStandardMaterial({ color: 0x422b23, roughness: .94 });
+    const paper = new THREE.MeshStandardMaterial({ color: 0xc9bb86, roughness: .93 });
+    const ink = new THREE.MeshBasicMaterial({ color: 0x355822 });
+    const rune = new THREE.MeshBasicMaterial({ color: 0x6abb38 });
+    this.mesh(new THREE.BoxGeometry(.056, .05, .295), leather, 0, 0, 0, book);
+    for (const side of [-1, 1]) {
+      const leaf = new THREE.Group();
+      leaf.position.x = side * .105;
+      leaf.rotation.z = side * .17;
+      book.add(leaf);
+      this.mesh(new THREE.BoxGeometry(.22, .033, .3), leather, 0, 0, 0, leaf);
+      this.mesh(new THREE.BoxGeometry(.193, .034, .266), paper, 0, .024, 0, leaf);
+      for (const corner of [-1, 1]) {
+        this.mesh(new THREE.BoxGeometry(.044, .042, .042), this.mat.goldDark, side * .087, .006, corner * .129, leaf);
+      }
+      for (let index = 0; index < 4; index++) {
+        this.mesh(new THREE.BoxGeometry(.095 + index % 2 * .034, .002, .007), ink, -.01, .042, -.024 + index * .024, leaf);
+      }
+      const mark = this.mesh(new THREE.TorusGeometry(.034, .006, 4, 4), rune, 0, .043, -.078, leaf);
+      mark.rotation.x = Math.PI / 2;
+    }
+    return book;
+  }
+
+  animateSkeletonKnight(knight, progress, attacking, cast = 0, aim = 0) {
+    const { torso, twoHandedRig: rig, arms, bookRig, spellbook } = knight.userData;
     let tilt = -.18;
     if (attacking) {
       if (progress < .28) tilt = THREE.MathUtils.lerp(-.18, -1.1, progress / .28);
       else if (progress < .65) tilt = THREE.MathUtils.lerp(-1.1, 1.45, (progress - .28) / .37);
       else tilt = THREE.MathUtils.lerp(1.45, -.18, (progress - .65) / .35);
     }
-    rig.rotation.set(tilt, 0, -.18);
+    rig.rotation.set(tilt, 0, bookRig ? -.32 - (attacking ? Math.sin(progress * Math.PI) * .34 : 0) : -.18);
     torso.rotation.y = attacking ? -.15 * Math.sin(progress * Math.PI) : 0;
+    if (bookRig) {
+      const heading = THREE.MathUtils.clamp(Math.atan2(Math.sin(aim), Math.cos(aim)), -.65, .65);
+      bookRig.position.set(-.31 - cast * .05, .61 + cast * .15, .215 + cast * .08);
+      bookRig.rotation.set(.27 + cast * .20, -heading * cast, .14);
+      spellbook.rotation.z = cast * .12;
+    }
     torso.updateWorldMatrix(true, true);
     const up = new THREE.Vector3(0, 1, 0);
     const setSegment = (mesh, from, to) => {
@@ -3910,6 +3958,21 @@ class ThreeGraphics {
           object.userData.shell = shell;
           const randomSpin = () => (Math.random() * .12 + .075) * (Math.random() < .5 ? -1 : 1);
           object.userData.spin = new THREE.Vector3(randomSpin(), randomSpin(), randomSpin());
+        } else if (projectile.variant === "necronomiconHex") {
+          const green = new THREE.MeshBasicMaterial({ color: projectile.color });
+          const pale = new THREE.MeshBasicMaterial({ color: 0x9ce761 });
+          const core = this.mesh(new THREE.OctahedronGeometry(.10, 0), pale, 0, 0, .07, object);
+          core.scale.z = 1.45;
+          const tail = this.mesh(new THREE.ConeGeometry(.072, .33, 6), green, 0, 0, -.08, object);
+          tail.rotation.x = -Math.PI / 2;
+          for (const side of [-1, 1]) {
+            const spark = this.mesh(new THREE.OctahedronGeometry(.04, 0), green, side * .10, side * .035, -.13, object);
+            spark.castShadow = false;
+          }
+          core.castShadow = false;
+          tail.castShadow = false;
+          object.scale.setScalar(.66);
+          object.userData.necronomiconHex = true;
         } else if (projectile.variant === "knightSpear") {
           const bladeMaterial = new THREE.MeshStandardMaterial({ color: 0xdce8ef, metalness: .72, roughness: .24, flatShading: true });
           const blade = this.mesh(new THREE.ConeGeometry(.062, .62, 4), bladeMaterial, 0, 0, .08, object);
@@ -4008,7 +4071,12 @@ class ThreeGraphics {
         object.rotation.z += .04;
         object.rotation.x += .06;
       }
-      if (projectile.variant === "yetiSnowball") {
+      if (projectile.variant === "necronomiconHex" && projectile.target) {
+        const target = this.worldFromGame(projectile.target.x, projectile.target.y);
+        object.position.y = .38;
+        object.rotation.y = Math.atan2(target.x - p.x, target.z - p.z);
+        object.rotation.z += .20;
+      } else if (projectile.variant === "yetiSnowball") {
         object.rotation.x += .11;
         object.rotation.y += .08;
         object.rotation.z += .095;

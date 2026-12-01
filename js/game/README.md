@@ -12,7 +12,7 @@ Stonewatch Keep uses ordinary browser scripts so it still runs by double-clickin
 6. `troops.js` — Barracks troops, Zombies and Evolved Boomer death blasts, Gladiators, Vampire Minions, Togga's frontline behavior, dragon/witch troop attacks, and friendly-unit movement.
 7. `upgrade-paths.js` — permanent specialization choices and selling defenses.
 8. `relics-and-trees.js` — Merchant shop, Treasure Cove excavation, relic inventory/equipment, and tree removal.
-9. `control-effects.js` — Ballista burn/shock ailments, Stoneback Ogre throws, Dread Ghost fear, and Umbral possession behavior.
+9. `control-effects.js` — Ballista burn/shock ailments, the Necronomicon curse, Stoneback Ogre throws, Dread Ghost fear, and Umbral possession behavior.
 10. `simulation.js` — the per-frame gameplay update for enemies, defenses, projectiles, waves, and income.
 11. `combat.js` — targeting progress, hits, resistances, damage, kills, debris, particles, and victory/defeat.
 12. `fallback-renderer.js` — retained 2D drawing helpers. The active 3D presentation remains in the root `graphics3d.js` file.
