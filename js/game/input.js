@@ -109,6 +109,7 @@ document.getElementById("nightspawnUpgradeButton").addEventListener("click", cho
 document.getElementById("twinLaserUpgradeButton").addEventListener("click", chooseTwinLaserPath);
 document.getElementById("massiveBeamUpgradeButton").addEventListener("click", chooseMassiveBeamPath);
 document.getElementById("swordthrowerUpgradeButton").addEventListener("click", chooseSwordthrowerPath);
+document.getElementById("skeletonKnightUpgradeButton").addEventListener("click", chooseSkeletonKnightPath);
 document.getElementById("hireWorkerButton").addEventListener("click", hireWorker);
 document.getElementById("treasureCoveUpgradeButton").addEventListener("click", upgradeTreasureCove);
 document.getElementById("sellButton").addEventListener("click", sellTower);
@@ -142,6 +143,7 @@ document.getElementById("settingsMenuButton").addEventListener("click", () => sh
 document.querySelectorAll("[data-menu-view='home']").forEach(button => button.addEventListener("click", () => showMenuView("home")));
 document.getElementById("campaignModeButton").addEventListener("click", () => beginGameMode("campaign"));
 document.getElementById("endlessModeButton").addEventListener("click", () => beginGameMode("endless"));
+document.getElementById("sandboxModeButton").addEventListener("click", () => beginGameMode("sandbox"));
 document.getElementById("shadowsSettingButton").addEventListener("click", () => { gameSettings.shadows = !gameSettings.shadows; applyGameSettings(); });
 document.getElementById("healthBarsSettingButton").addEventListener("click", () => { gameSettings.healthBars = !gameSettings.healthBars; applyGameSettings(); });
 document.getElementById("cameraSpeedSettingButton").addEventListener("click", () => { gameSettings.cameraSensitivity = gameSettings.cameraSensitivity > 1 ? 1 : 1.55; applyGameSettings(); });
@@ -181,6 +183,7 @@ window.addEventListener("keydown", event => {
     updateUI();
   }
   if (isSpaceHotkey(event) && !event.repeat) {
+    if (event.target.closest?.("#sandboxPanel")) return;
     event.preventDefault();
     if (!state.menuOpen && !state.storeOpen && !state.monsterIndexOpen) cycleGameSpeed();
   }

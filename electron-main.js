@@ -44,7 +44,7 @@ function createWindow() {
   });
 
   if (isSmokeTest) {
-    smokeTestTimer = setTimeout(() => finishSmokeTest(1, { ok: false, error: "Game load timed out." }), 15000);
+    smokeTestTimer = setTimeout(() => finishSmokeTest(1, { ok: false, error: "Game smoke test timed out." }), 60000);
     mainWindow.webContents.on("did-fail-load", (_event, errorCode, errorDescription) => {
       finishSmokeTest(1, { ok: false, errorCode, errorDescription });
     });
@@ -220,6 +220,83 @@ function createWindow() {
               return "Cannon error: " + (error.stack || error.message);
             }
           })(),
+          sandboxMode: (() => {
+            const profileBefore = JSON.stringify(passiveProfile);
+            const discoveriesBefore = [...discoveredMonsters].join();
+            try {
+              openMainMenu();
+              document.getElementById("playMenuButton").click();
+              document.getElementById("sandboxModeButton").click();
+              const started = state.gameMode === "sandbox" && !state.menuOpen && state.gold === Infinity &&
+                !sandboxPanel.classList.contains("hidden") && document.getElementById("campaignWaveCard").classList.contains("hidden");
+              const fullRoster = sandboxEnemy.options.length === Object.keys(enemyTypes).length &&
+                sandboxRelic.options.length === Object.keys(merchantRelics).length;
+              state.selectedBuild = "knight";
+              placeTower(1, 1);
+              upgradeTower();
+              upgradeTower();
+              upgradeTower();
+              document.getElementById("skeletonKnightUpgradeButton").click();
+              const tower = state.towers[0];
+              const freeUpgrade = tower?.specialization === "skeleton" && state.gold === Infinity;
+
+              sandboxWave.value = "10";
+              sandboxEnemy.value = "dragon";
+              sandboxCount.value = "2";
+              sandboxSpacing.value = "0.8";
+              sandboxSpawnForm.requestSubmit();
+              update(.01);
+              const first = state.enemies[0];
+              const customSpawn = first?.type === "dragon" && state.wave === 10 && state.waveActive &&
+                first.hp === enemyTypes.dragon.hp * (1 + 9 * .11) && state.spawnQueue.length === 1 &&
+                state.spawnTimer === .8 && sandboxWave.disabled;
+              sandboxEnemy.value = "skeleton";
+              sandboxCount.value = "1";
+              sandboxSpawnForm.requestSubmit();
+              const mixedQueue = state.spawnQueue.map(unit => unit.type).join() === "dragon,skeleton";
+              const end = pathPoints.at(-1);
+              Object.assign(first, { x: end.x, y: end.y, pathIndex: pathPoints.length - 1 });
+              update(.01);
+              const bossBreach = state.sandbox.breaches === 1 && !state.ended && state.lives === 20 &&
+                sandboxBreaches.textContent === "1" && state.spawnQueue.length === 2;
+
+              sandboxClearButton.click();
+              const cleared = !state.enemies.length && !state.spawnQueue.length && !state.waveActive &&
+                state.sandbox.breaches === 0 && state.towers[0] === tower && !sandboxWave.disabled;
+              sandboxWave.value = "40";
+              sandboxWaveButton.click();
+              const finalWave = state.wave === 40 && state.spawnQueue.some(unit => unit.type === "yeti");
+              state.spawnQueue = [];
+              update(.01);
+              const noVictory = !state.ended && !state.waveActive && document.getElementById("modal").classList.contains("hidden") &&
+                sandboxStatus.textContent.includes("Test complete");
+              sandboxWave.value = "6";
+              sandboxWaveButton.click();
+              const eventBoss = getWaveEvent(6, "campaign").bossType;
+              const themedReplay = state.activeEvent?.bossType === eventBoss &&
+                state.spawnQueue.some(unit => unit.type === eventBoss) && state.spawnQueue.some(unit => unit.type === "merchant");
+              queueMerchantStore();
+              const noStore = !state.merchantStorePending && !state.storeOpen;
+              sandboxRelic.value = "draculaCloak";
+              document.getElementById("sandboxRelicButton").click();
+              const anyRelic = state.inventory.includes("draculaCloak");
+              spawnEnemy("thiefleader");
+              update(5.01);
+              const infiniteGold = state.gold === Infinity;
+              const isolated = JSON.stringify(passiveProfile) === profileBefore && [...discoveredMonsters].join() === discoveriesBefore;
+              document.getElementById("sandboxResetButton").click();
+              const boardReset = state.gameMode === "sandbox" && state.towers.length === 0 && state.inventory.length === 0 && sandboxWave.value === "1";
+              resetGame("campaign");
+              const campaignRestored = state.gold === 250 && state.sandbox === null && sandboxPanel.classList.contains("hidden") &&
+                !document.getElementById("campaignWaveCard").classList.contains("hidden");
+              const checks = { started, fullRoster, freeUpgrade, customSpawn, mixedQueue, bossBreach, cleared, finalWave, noVictory, themedReplay, noStore, anyRelic, infiniteGold, isolated, boardReset, campaignRestored };
+              return Object.values(checks).every(Boolean) || "Sandbox mismatch: " + JSON.stringify(checks);
+            } catch (error) {
+              return "Sandbox error: " + (error.stack || error.message);
+            } finally {
+              resetGame("campaign");
+            }
+          })(),
           knightDefense: (() => {
             try {
               resetGame();
@@ -313,7 +390,83 @@ function createWindow() {
               const longerSword = thrownModel?.userData.knightBlade?.geometry?.type === "ExtrudeGeometry" && thrownModel?.userData.knightBlade?.position.y === 0 && thrownModel?.userData.visualSpecialization === "swordthrower";
               const rangedAttack = swordthrower.specialization === "swordthrower" && rangeStats.range === CELL * 3 && rangeStats.projectileSpeed === 560 && Boolean(spear) && thrownTarget.hp === beforeThrow;
               const projectileHits = hitEnemy(spear, thrownTarget) === false && thrownTarget.hp < beforeThrow;
-              const checks = { choiceUi, combinedDamage, crystalSword, rangedChoiceUi, rangedAttack, longerSword, projectileHits };
+
+              resetGame();
+              state.gold = 100000;
+              state.selectedBuild = "knight";
+              placeTower(1, 1);
+              const skeleton = state.towers[0];
+              chooseSkeletonKnightPath();
+              const needsLevelFour = skeleton.level === 1 && skeleton.specialization === null;
+              upgradeTower();
+              upgradeTower();
+              upgradeTower();
+              const skeletonButton = document.getElementById("skeletonKnightUpgradeButton");
+              const pathPrice = upgradeCost(skeleton);
+              const availableGold = state.gold;
+              state.gold = pathPrice - 1;
+              showInspectPanel(skeleton);
+              chooseSkeletonKnightPath();
+              const needsGold = skeleton.level === 4 && skeletonButton.disabled && state.gold === pathPrice - 1;
+              state.gold = availableGold;
+              showInspectPanel(skeleton);
+              const thirdChoice = !skeletonButton.classList.contains("hidden") && !skeletonButton.disabled &&
+                !document.getElementById("swordthrowerUpgradeButton").classList.contains("hidden") &&
+                document.getElementById("upgradeLabel").textContent === "Runeblade Knight";
+              const priorSpent = skeleton.spent;
+              graphics3D.render(state, hoverCell, canPlace, towerStats);
+              const oldKnightModel = graphics3D.towerMeshes.get(skeleton);
+              skeletonButton.click();
+              const skeletonStats = towerStats(skeleton);
+              const upgradePaid = skeleton.level === 5 && skeleton.specialization === "skeleton" && skeleton.spent === priorSpent + pathPrice && state.gold === availableGold - pathPrice;
+              const sameDps = Math.abs(skeletonStats.damage / skeletonStats.cooldown - (runeStats.damage + runeStats.magicDamage) / runeStats.cooldown) < .001 && skeletonStats.cooldown > runeStats.cooldown;
+              const splitDamage = Math.abs(skeletonStats.physicalDamage - skeletonStats.magicDamage) < .001 && Math.abs(skeletonStats.damage - skeletonStats.magicDamage * 2) < .001;
+              spawnEnemy("ogre");
+              spawnEnemy("goblin");
+              const [skeletonTarget, fartherTarget] = state.enemies;
+              Object.assign(skeletonTarget, { x: skeleton.x + 45, y: skeleton.y, speed: 0, hp: 10000, maxHp: 10000 });
+              Object.assign(fartherTarget, { x: skeleton.x + 70, y: skeleton.y, speed: 0, hp: 10000, maxHp: 10000 });
+              skeleton.cooldown = 0;
+              update(.01);
+              const expectedSkeletonHit = skeletonStats.physicalDamage * (1 - skeletonTarget.physicalResistance) + skeletonStats.magicDamage * (1 - skeletonTarget.magicResistance);
+              const resistedHit = Math.abs(10000 - skeletonTarget.hp - expectedSkeletonHit) < .01 && skeletonTarget.lastDamageType === "magic" && fartherTarget.hp === 10000 && state.projectiles.length === 0;
+              graphics3D.render(state, hoverCell, canPlace, towerStats);
+              const skeletonModel = graphics3D.towerMeshes.get(skeleton);
+              const skeletonFigure = skeletonModel?.userData.playerKnight;
+              const armorTypes = [];
+              skeletonFigure?.traverse(object => { if (object.userData.armorPiece) armorTypes.push(object.userData.armorPiece); });
+              const exposedSkeleton = skeletonModel !== oldKnightModel && skeletonFigure?.userData.skeletonKnight === true && !skeletonModel.userData.knightShield && armorTypes.length === 5 && armorTypes.filter(type => type === "forearm").length === 2 && armorTypes.filter(type => type === "boot").length === 2 && armorTypes.includes("helmet");
+              const swordSize = skeletonModel.userData.knightBlade.geometry.boundingBox || (skeletonModel.userData.knightBlade.geometry.computeBoundingBox(), skeletonModel.userData.knightBlade.geometry.boundingBox);
+              const greatsword = swordSize.max.y - swordSize.min.y > .9 && skeletonFigure.userData.hands.length === 2 && skeletonFigure.userData.hands.every(hand => hand.parent === skeletonModel.userData.knightSword);
+              const skeletonInfo = document.getElementById("selectedName").textContent === "Skeleton Knight" && document.getElementById("damageTypeStat").textContent === "50% physical / 50% magic" && document.getElementById("specialStat").textContent.includes("Two-handed greatsword") && skeletonButton.classList.contains("hidden");
+              skeleton.attackSwing = knightPaths.skeleton.swingDuration * .8;
+              graphics3D.render(state, hoverCell, canPlace, towerStats);
+              const raisedTilt = skeletonFigure.userData.twoHandedRig.rotation.x;
+              skeleton.attackSwing = knightPaths.skeleton.swingDuration * .4;
+              graphics3D.render(state, hoverCell, canPlace, towerStats);
+              const twoHandedSwing = skeletonFigure.userData.twoHandedRig.rotation.x > raisedTilt + 1 && skeletonFigure.userData.arms.every(arm => {
+                const grip = skeletonFigure.userData.torso.worldToLocal(arm.hand.getWorldPosition(new THREE.Vector3()));
+                const wrist = new THREE.Vector3(0, .5, 0).applyMatrix4(arm.forearm.matrix);
+                return grip.distanceTo(wrist) < .001;
+              });
+              skeleton.items.push("sword", "boots");
+              const buffedSkeleton = towerStats(skeleton);
+              const relicScaling = Math.abs(buffedSkeleton.damage / skeletonStats.damage - 1.25) < .001 && Math.abs(buffedSkeleton.magicDamage / skeletonStats.magicDamage - 1.25) < .001 && Math.abs(buffedSkeleton.cooldown / skeletonStats.cooldown - .82) < .001;
+              const lockedGold = state.gold;
+              chooseSkeletonKnightPath();
+              chooseSwordthrowerPath();
+              upgradeTower();
+              const permanentChoice = state.gold === lockedGold && skeleton.specialization === "skeleton" && skeleton.level === 5;
+              skeletonTarget.hp = 1;
+              skeleton.cooldown = 0;
+              const killsBefore = state.totalKills;
+              update(.01);
+              const singleKill = skeletonTarget.dead && state.totalKills === killsBefore + 1 && skeleton.kills === 1;
+              sellTower();
+              state.selectedBuild = "mine";
+              placeTower(1, 1);
+              const hiddenForMine = skeletonButton.classList.contains("hidden") && state.inventory.includes("sword") && state.inventory.includes("boots");
+              const checks = { choiceUi, combinedDamage, crystalSword, rangedChoiceUi, rangedAttack, longerSword, projectileHits, needsLevelFour, needsGold, thirdChoice, upgradePaid, sameDps, splitDamage, resistedHit, exposedSkeleton, greatsword, skeletonInfo, twoHandedSwing, relicScaling, permanentChoice, singleKill, hiddenForMine };
               return Object.values(checks).every(Boolean) || "Knight path mismatch: " + JSON.stringify(checks);
             } catch (error) {
               return "Knight path error: " + (error.stack || error.message);
@@ -2091,7 +2244,7 @@ function createWindow() {
             }
           })()
         })`);
-        const ok = result.thiefLeader === true && result.cannonDefense === true && result.knightDefense === true && result.knightPaths === true && result.title === "Stonewatch Keep" && result.hasCanvas && result.hasThree && result.nonGlowingGraphics === true &&
+        const ok = result.sandboxMode === true && result.thiefLeader === true && result.cannonDefense === true && result.knightDefense === true && result.knightPaths === true && result.title === "Stonewatch Keep" && result.hasCanvas && result.hasThree && result.nonGlowingGraphics === true &&
           result.hasGraphics && result.hasWheelZoom && result.hasCameraReset && result.speedHotkey === true && result.towerCards >= 10 && result.menuModes === true && result.supportCastle === true && result.ufoDefense === true && result.ufoPaths === true && result.bossSummons === true && result.bossBarracksRetaliation === true && result.monsterIndex === true && result.treeObstacles === true && result.archerVolley === true && result.archerPaths === true && result.ballistaPaths === true && result.vampireDrain === true && result.vampirePaths === true && result.ghostFear === true && result.damageTypes === true && result.combatBalance === true && result.arcaneWizard === true && result.placementScaling === true && result.ogrePaths === true && result.barracksPaths === true && result.dragonFire === true && result.bossRoster === true && result.yetiBoss === true && result.campaignWaves === true && result.merchantEscort === true && result.merchantRelicStore === true && result.relicTiers === true && result.uniqueRelic === true && result.umbralRelic === true && result.treasureCove === true && result.incomeScaling === true && result.themedEvents === true && result.passiveTree === true;
         finishSmokeTest(ok ? 0 : 1, { ok, ...result });
       } catch (error) {

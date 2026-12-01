@@ -244,6 +244,7 @@ function burst(x, y, color, amount) {
 }
 
 function endGame(victory, defeatReason = "") {
+  if (state.sandbox) return;
   state.ended = true;
   const rewards = awardPassiveRunRewards(victory);
   const modal = document.getElementById("modal");

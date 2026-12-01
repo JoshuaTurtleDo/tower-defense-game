@@ -19,7 +19,9 @@ const towerTypes = {
 
 const knightPaths = {
   runeblade: { name: "Runeblade Knight", magicDamageRatio: .5 },
-  swordthrower: { name: "Swordthrower", range: CELL * 3, projectileSpeed: 560 }
+  swordthrower: { name: "Swordthrower", range: CELL * 3, projectileSpeed: 560 },
+  // 1.95 / 1.3 matches Runeblade's 1.5x raw DPS, with heavier, half-magic hits.
+  skeleton: { name: "Skeleton Knight", damageMultiplier: 1.95, cooldownMultiplier: 1.3, magicDamageShare: .5, swingDuration: .64 }
 };
 
 // Permanent level-five cannon choices; values precede relic/castle bonuses.

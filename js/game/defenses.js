@@ -109,6 +109,10 @@ function towerStats(tower) {
       stats.range = path.range;
       stats.projectileSpeed = path.projectileSpeed;
     }
+    if (tower.specialization === "skeleton") {
+      stats.damage *= path.damageMultiplier;
+      stats.cooldown *= path.cooldownMultiplier;
+    }
   }
   if (tower.type === "mage" && tower.specialization === "arcane") {
     stats.damage *= base.arcaneDamageMultiplier;
@@ -178,6 +182,9 @@ function towerStats(tower) {
   }
   if (tower.type === "knight" && tower.specialization === "runeblade") {
     stats.magicDamage = stats.damage * knightPaths.runeblade.magicDamageRatio;
+  } else if (tower.type === "knight" && tower.specialization === "skeleton") {
+    stats.magicDamage = stats.damage * knightPaths.skeleton.magicDamageShare;
+    stats.physicalDamage = stats.damage - stats.magicDamage;
   }
   return stats;
 }

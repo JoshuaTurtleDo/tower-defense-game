@@ -136,6 +136,22 @@ h1 { margin: 0; font-family: Georgia, serif; font-size: clamp(25px, 3vw, 36px); 
 .equipped-relic-slot.filled { color: #f5cf72; background: linear-gradient(#3b4933, #19251b); cursor: pointer; }
 
 .wave-card { margin-top: auto; padding-top: 18px; }
+.sandbox-panel { flex: none; margin-bottom: 18px; padding: 12px; border: 1px solid #586a53; border-radius: 7px; background: #14251b; }
+.sandbox-panel summary { color: var(--ink); font-family: Georgia, serif; font-size: 16px; cursor: pointer; }
+.sandbox-copy { margin: 7px 0 10px; color: var(--muted); font-size: 11px; line-height: 1.4; }
+.sandbox-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; align-items: end; margin: 0; }
+.sandbox-fields label { display: grid; min-width: 0; gap: 4px; color: #d4cbb9; font-size: 11px; }
+.sandbox-fields input, .sandbox-fields select { box-sizing: border-box; width: 100%; min-width: 0; min-height: 36px; padding: 5px 7px; border: 1px solid #637561; border-radius: 5px; background: #24382a; color: var(--ink); font: inherit; font-size: 13px; color-scheme: dark; }
+.sandbox-wide { grid-column: 1 / -1; }
+.sandbox-panel button { min-height: 36px; margin: 0; padding: 5px 8px; font-size: 10px; }
+.sandbox-panel button:disabled { opacity: .55; cursor: default; }
+.sandbox-wave { margin-top: 9px; }
+.sandbox-wave button { height: 36px; }
+.sandbox-counters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 8px 0; text-align: center; }
+.sandbox-counters span { padding: 5px 2px; border-radius: 4px; background: #213426; color: #c5d1bd; font-size: 10px; }
+.sandbox-counters strong { display: block; margin-top: 2px; color: var(--ink); font-size: 14px; }
+.sandbox-extras { margin-top: 9px; padding-top: 8px; border-top: 1px solid #465c48; }
+.sandbox-extras summary { margin-bottom: 6px; font-size: 13px; }
 .wave-card-top { display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .09em; }
 .wave-card-top strong { color: var(--ink); font-family: Georgia, serif; font-size: 12px; letter-spacing: 0; text-transform: none; }
 .wave-preview { min-height: 36px; display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin: 7px 0; }
@@ -342,6 +358,7 @@ kbd { padding: 1px 4px; border: 1px solid #5b554b; border-radius: 3px; backgroun
 .mode-card-list, .settings-list { display: grid; gap: 12px; }
 .mode-card { width: 100%; display: grid; grid-template-columns: 58px 1fr auto; align-items: center; gap: 13px; padding: 17px; color: var(--ink); text-align: left; border: 1px solid #8d713a; border-radius: 7px; background: linear-gradient(135deg, rgba(84,105,65,.42), rgba(18,29,21,.76)); cursor: pointer; }
 .mode-card.endless-mode-card { border-color: #7b677f; background: linear-gradient(135deg, rgba(75,55,88,.44), rgba(22,25,31,.78)); }
+.mode-card.sandbox-mode-card { border-color: #668c76; background: linear-gradient(135deg, rgba(52,93,73,.52), rgba(17,31,24,.78)); }
 .mode-icon { width: 50px; height: 50px; display: grid; place-items: center; color: #f3cf77; border: 1px solid rgba(231,191,99,.45); border-radius: 50%; background: rgba(31,42,29,.7); font-family: Georgia, serif; font-size: 27px; }
 .mode-card strong, .mode-card small { display: block; }
 .mode-card strong { font-family: Georgia, serif; font-size: 18px; }
@@ -401,6 +418,7 @@ kbd { padding: 1px 4px; border: 1px solid #5b554b; border-radius: 3px; backgroun
   .menu-view > h2 { margin-bottom: 12px; }
   .mode-card-list, .settings-list { gap: 8px; }
   .mode-card { padding: 10px 13px; }
+  .sandbox-panel button, .sandbox-fields input, .sandbox-fields select { min-height: 40px; }
   .merchant-store-card, .monster-index-card { max-height: 100%; padding: 17px; }
 }
 

@@ -3,7 +3,7 @@
 // The main per-frame world simulation for waves, enemies, defenses, and projectiles.
 
 function updateThiefLeader(enemy, dt) {
-  if (enemy.type !== "thiefleader" || enemy.isBossMinion || enemy.dead || enemy.reached) return;
+  if (state.sandbox || enemy.type !== "thiefleader" || enemy.isBossMinion || enemy.dead || enemy.reached) return;
   const base = enemyTypes.thiefleader;
   enemy.theftPulse = Math.max(0, enemy.theftPulse - dt);
   enemy.theftTimer -= dt;
@@ -28,7 +28,7 @@ function update(dt) {
   if (state.paused || state.ended || state.storeOpen || state.monsterIndexOpen || state.menuOpen) return;
   state.elapsed += dt;
 
-  if (state.waveActive && state.spawnQueue.length) {
+  if (state.waveActive && state.spawnQueue.length && (!state.sandbox || state.enemies.length < SANDBOX_ACTIVE_ENEMY_LIMIT)) {
     state.spawnTimer -= dt;
     if (state.spawnTimer <= 0) {
       const next = state.spawnQueue.shift();
@@ -121,7 +121,9 @@ function update(dt) {
       enemy.pathIndex++;
       if (enemy.pathIndex >= pathPoints.length) {
         enemy.reached = true;
-        if (enemy.isBossMinion || enemy.type === "merchant") {
+        if (state.sandbox) {
+          if (!enemy.isBossMinion && enemy.type !== "merchant") state.sandbox.breaches++;
+        } else if (enemy.isBossMinion || enemy.type === "merchant") {
           updateUI();
         } else if (enemy.isBoss) {
           state.lives = 0;
@@ -184,15 +186,15 @@ function update(dt) {
       if (target) {
         tower.angle = Math.atan2(target.y - tower.y, target.x - tower.x);
         if (tower.cooldown <= 0) {
-          tower.attackSwing = .42;
+          tower.attackSwing = tower.specialization === "skeleton" ? knightPaths.skeleton.swingDuration : .42;
           if (tower.specialization === "swordthrower") {
             fireProjectile(tower, target, stats, null, { variant: "knightSpear", color: "#dce8ef" });
             tower.throwSwing = .42;
           } else {
-            damageEnemy(target, stats.damage, tower, "physical");
-            if (tower.specialization === "runeblade" && !target.dead) {
+            damageEnemy(target, stats.physicalDamage ?? stats.damage, tower, "physical");
+            if (stats.magicDamage > 0 && !target.dead) {
               damageEnemy(target, stats.magicDamage, tower, "magic");
-              burst(target.x, target.y, "#a674ed", 7);
+              burst(target.x, target.y, tower.specialization === "skeleton" ? "#a7c9bf" : "#a674ed", 7);
             }
             burst(target.x, target.y, tower.specialization === "runeblade" ? "#c3a5f5" : "#c9d5dc", 6);
           }
@@ -476,9 +478,13 @@ function update(dt) {
   if (!state.ended && state.waveActive && !state.spawnQueue.length && !state.enemies.length) {
     state.waveActive = false;
     state.activeEvent = null;
+    dismissVampireMinions();
+    if (state.sandbox) {
+      finishSandboxTest();
+      return;
+    }
     if (state.lives >= state.waveStartLives) state.wavesWithoutLifeLoss++;
     else state.wavesWithoutLifeLoss = 0;
-    dismissVampireMinions();
     const minePayout = payGoldMineRoundIncome();
     const coveRelics = rollTreasureCoveRoundRelics();
     if (state.gameMode === "campaign" && state.wave >= CAMPAIGN_WAVE_COUNT) endGame(true);
@@ -490,6 +496,7 @@ function update(dt) {
       updateUI();
     }
   }
+  if (state.sandbox) updateSandboxStatus();
 }
 
 function payGoldMineRoundIncome() {

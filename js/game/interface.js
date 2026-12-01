@@ -44,6 +44,8 @@ function showInspectPanel(tower) {
   const twinLaserButton = document.getElementById("twinLaserUpgradeButton");
   const massiveBeamButton = document.getElementById("massiveBeamUpgradeButton");
   const swordthrowerButton = document.getElementById("swordthrowerUpgradeButton");
+  const skeletonKnightButton = document.getElementById("skeletonKnightUpgradeButton");
+  skeletonKnightButton.classList.add("hidden");
   const branchHint = document.getElementById("branchHint");
   const specialRow = document.getElementById("specialStatRow");
   const damageTypeRow = document.getElementById("damageTypeStatRow");
@@ -149,6 +151,9 @@ function showInspectPanel(tower) {
     damageTypeRow.classList.remove("hidden");
     damageTypeStat.textContent = damageType === "magic" ? "Magic" : damageType === "physical" ? "Physical" : "Control";
     damageTypeStat.className = `damage-type ${damageType}`;
+    if (isKnight && tower.specialization === "skeleton") {
+      damageTypeStat.textContent = "50% physical / 50% magic";
+    }
     document.getElementById("selectedLevel").textContent = isEvolvedBoomers ? `Level ${MAX_COMBAT_TOWER_LEVEL} • Evolved` : `Level ${tower.level}`;
     const isToggaWarrior = isOgreTower && tower.specialization === "togga";
     const isStoneThrowOgre = isOgreTower && tower.specialization === "stoneThrow";
@@ -185,7 +190,7 @@ function showInspectPanel(tower) {
     document.getElementById("upgradeCost").textContent = cost === null ? "Max level" : `${cost} gold`;
     upgradeButton.disabled = cost === null || state.gold < cost;
     branchHint.classList.toggle("hidden", !choosingMagePath && !choosingBarracksPath && !choosingArcherPath && !choosingVampirePath && !choosingOgrePath && !choosingBallistaPath && !choosingUfoPath && !choosingKnightPath && !choosingEvolvedBoomers);
-    branchHint.textContent = choosingMagePath ? "Choose this wizard's final discipline. This choice is permanent." : choosingBarracksPath ? "Choose this barracks' final warband. This choice is permanent." : choosingArcherPath ? "Choose this squad's final weapon. This choice is permanent." : choosingVampirePath ? "Choose this Vampire's final blood discipline. This choice is permanent." : choosingOgrePath ? "Choose Togga's permanent final fighting style." : choosingBallistaPath ? "Choose this Ballista's final ammunition." : choosingKnightPath ? "Choose Runeblade magic damage or a ranged Swordthrower. This choice is permanent." : choosingEvolvedBoomers ? "Further evolve the Gravestone's Zombies into volatile Boomers." : "Choose this UFO's final weapon. This choice is permanent.";
+    branchHint.textContent = choosingMagePath ? "Choose this wizard's final discipline. This choice is permanent." : choosingBarracksPath ? "Choose this barracks' final warband. This choice is permanent." : choosingArcherPath ? "Choose this squad's final weapon. This choice is permanent." : choosingVampirePath ? "Choose this Vampire's final blood discipline. This choice is permanent." : choosingOgrePath ? "Choose Togga's permanent final fighting style." : choosingBallistaPath ? "Choose this Ballista's final ammunition." : choosingKnightPath ? "Permanent choice: Runeblade adds 50% magic damage; Swordthrower gains range; Skeleton Knight makes slower, heavier strikes split 50% physical / 50% magic." : choosingEvolvedBoomers ? "Further evolve the Gravestone's Zombies into volatile Boomers." : "Choose this UFO's final weapon. This choice is permanent.";
     frostButton.classList.toggle("hidden", !choosingMagePath);
     document.getElementById("frostUpgradeCost").textContent = cost === null ? "Max level" : `${cost} gold`;
     frostButton.disabled = cost === null || state.gold < cost;
@@ -216,6 +221,9 @@ function showInspectPanel(tower) {
     swordthrowerButton.classList.toggle("hidden", !choosingKnightPath);
     document.getElementById("swordthrowerUpgradeCost").textContent = cost === null ? "Max level" : `${cost} gold`;
     swordthrowerButton.disabled = cost === null || state.gold < cost;
+    skeletonKnightButton.classList.toggle("hidden", !choosingKnightPath);
+    document.getElementById("skeletonKnightUpgradeCost").textContent = cost === null ? "Max level" : `${cost} gold`;
+    skeletonKnightButton.disabled = cost === null || state.gold < cost;
     if (tower.type === "cannon") {
       const choosing = tower.level === SPECIALIZATION_CHOICE_LEVEL;
       const path = cannonPaths[tower.specialization];
@@ -277,7 +285,9 @@ function showInspectPanel(tower) {
         ? "50% bonus magic damage • translucent crystal sword"
         : tower.specialization === "swordthrower"
           ? `Throws a long sword like a spear • ${Math.round(stats.range / CELL * 10) / 10}-tile range`
-          : "Sword strike • attacks the nearest enemy";
+          : tower.specialization === "skeleton"
+            ? `Two-handed greatsword • ${Math.round(stats.physicalDamage)} physical + ${Math.round(stats.magicDamage)} magic • heavy single-target swing`
+            : "Sword strike • attacks the nearest enemy";
     } else if (isUfo) {
       if (tower.specialization === "twinlaser") document.getElementById("specialStat").textContent = "Twin rapid lasers: green + red";
       else if (tower.specialization === "massivebeam") document.getElementById("specialStat").textContent = "Massive laser with 105 area splash";
@@ -328,7 +338,12 @@ function beginGameMode(mode) {
   state.gameStarted = true;
   state.menuOpen = false;
   document.getElementById("mainMenu").classList.add("hidden");
-  showAnnouncement(mode === "endless" ? "Endless Siege — survive for as long as you can" : "Forty-Wave Campaign — defend the keep");
+  const announcement = {
+    campaign: "Forty-Wave Campaign — defend the keep",
+    endless: "Endless Siege — survive for as long as you can",
+    sandbox: "Sandbox — build freely and send enemies when ready"
+  };
+  showAnnouncement(announcement[mode]);
   updateUI();
 }
 
@@ -345,12 +360,18 @@ function updateSettingsMenu() {
 }
 
 function updateUI() {
-  document.getElementById("goldValue").textContent = state.gold;
-  document.getElementById("livesValue").textContent = state.lives;
-  document.getElementById("waveValue").textContent = state.gameMode === "endless" ? `${state.wave} / ∞` : `${state.wave} / ${CAMPAIGN_WAVE_COUNT}`;
-  document.getElementById("objectiveText").textContent = state.gameMode === "endless"
-    ? "Defend the keep • Endure the Endless Siege"
-    : `Defend the keep • Survive all ${CAMPAIGN_WAVE_COUNT} waves`;
+  const practice = Boolean(state.sandbox);
+  document.getElementById("goldValue").textContent = practice ? "∞" : state.gold;
+  document.getElementById("livesValue").textContent = practice ? "∞" : state.lives;
+  document.getElementById("waveLabel").textContent = practice ? "Test wave" : "Wave";
+  document.getElementById("waveValue").textContent = practice
+    ? state.wave || "Ready"
+    : `${state.wave} / ${state.gameMode === "endless" ? "∞" : CAMPAIGN_WAVE_COUNT}`;
+  document.getElementById("objectiveText").textContent = practice
+    ? "Sandbox • Unlimited gold and an invulnerable keep"
+    : state.gameMode === "endless"
+      ? "Defend the keep • Endure the Endless Siege"
+      : `Defend the keep • Survive all ${CAMPAIGN_WAVE_COUNT} waves`;
   document.querySelectorAll(".tower-card").forEach(card => {
     const type = card.dataset.tower;
     const cost = placementCost(type);
@@ -358,6 +379,21 @@ function updateUI() {
     card.disabled = state.gold < cost;
     card.classList.toggle("selected", state.selectedBuild === type);
   });
+  document.getElementById("sandboxPanel").classList.toggle("hidden", !practice);
+  document.getElementById("campaignWaveCard").classList.toggle("hidden", practice);
+  if (practice) updateSandboxStatus();
+  else updateWaveControls();
+  renderInventory();
+  if (state.storeOpen) renderMerchantStore();
+  if (state.selectedTower) showInspectPanel(state.selectedTower);
+  else if (state.selectedTreeId) {
+    const selectedTree = state.trees.find(tree => tree.id === state.selectedTreeId);
+    if (selectedTree) showTreePanel(selectedTree);
+    else showBuildPanel();
+  }
+}
+
+function updateWaveControls() {
   const button = document.getElementById("startWaveButton");
   const campaignComplete = state.gameMode === "campaign" && state.wave >= CAMPAIGN_WAVE_COUNT;
   button.disabled = state.waveActive || campaignComplete || state.ended || state.menuOpen;
@@ -376,14 +412,6 @@ function updateUI() {
           ? `Endless cycle ${Math.floor(state.wave / CAMPAIGN_WAVE_COUNT) + 1} awaits. The enemy continues to grow stronger.`
           : "The road is quiet. Prepare when ready.";
   drawWavePreview(next, nextEvent);
-  renderInventory();
-  if (state.storeOpen) renderMerchantStore();
-  if (state.selectedTower) showInspectPanel(state.selectedTower);
-  else if (state.selectedTreeId) {
-    const selectedTree = state.trees.find(tree => tree.id === state.selectedTreeId);
-    if (selectedTree) showTreePanel(selectedTree);
-    else showBuildPanel();
-  }
 }
 
 function drawWavePreview(wave, event = null) {

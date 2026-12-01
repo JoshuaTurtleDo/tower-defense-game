@@ -526,14 +526,20 @@ class ThreeGraphics {
       if (group.userData.playerKnight) {
         const figure = group.userData.playerKnight;
         const now = performance.now() * .001;
-        const swing = tower.attackSwing > 0 ? Math.sin(THREE.MathUtils.clamp(1 - tower.attackSwing / .42, 0, 1) * Math.PI) : 0;
+        const duration = tower.specialization === "skeleton" ? knightPaths.skeleton.swingDuration : .42;
+        const progress = tower.attackSwing > 0 ? THREE.MathUtils.clamp(1 - tower.attackSwing / duration, 0, 1) : 0;
+        const swing = tower.attackSwing > 0 ? Math.sin(progress * Math.PI) : 0;
         figure.rotation.y = Math.PI / 2 - tower.angle;
         figure.position.y = .006 + Math.sin(now * 2.1 + tower.col) * .006;
         figure.rotation.z = Math.sin(now * 1.3 + tower.row) * .012;
-        figure.userData.leftArm.rotation.x = -.04;
-        figure.userData.rightArm.rotation.x = -.05 - swing * 1.75;
-        figure.userData.rightArm.rotation.z = -.015 - swing * .2;
-        figure.userData.torso.rotation.y = -.22 * swing;
+        if (figure.userData.skeletonKnight) {
+          this.animateSkeletonKnight(figure, progress, tower.attackSwing > 0);
+        } else {
+          figure.userData.leftArm.rotation.x = -.04;
+          figure.userData.rightArm.rotation.x = -.05 - swing * 1.75;
+          figure.userData.rightArm.rotation.z = -.015 - swing * .2;
+          figure.userData.torso.rotation.y = -.22 * swing;
+        }
       }
       if (group.userData.castleCannon) {
         const unlocked = typeof hasPassiveUnlock === "function" && hasPassiveUnlock("castleCannon");
@@ -909,7 +915,7 @@ class ThreeGraphics {
   }
 
   buildPlayerKnight(group, specialization = null) {
-    const knight = this.createPlayerKnightModel();
+    const knight = specialization === "skeleton" ? this.createSkeletonKnightModel() : this.createPlayerKnightModel();
     const blade = knight.userData.swordBlade;
     if (blade && specialization === "runeblade") {
       blade.geometry.dispose();
@@ -938,6 +944,145 @@ class ThreeGraphics {
     group.userData.knightArmor = true;
     group.userData.knightHelmet = knight.userData.helmet;
     group.userData.knightShield = knight.userData.shield;
+  }
+
+  createSkeletonKnightModel() {
+    const knight = new THREE.Group();
+    knight.scale.setScalar(.86);
+    const bone = new THREE.MeshStandardMaterial({ color: 0xe4dcc2, roughness: .9, flatShading: true });
+    const steel = new THREE.MeshStandardMaterial({ color: 0x68777a, roughness: .55, metalness: .6, flatShading: true });
+    const edge = new THREE.MeshStandardMaterial({ color: 0xb8c5c4, roughness: .35, metalness: .65, flatShading: true });
+    const sockets = new THREE.MeshStandardMaterial({ color: 0x242723, roughness: 1, flatShading: true });
+    const torso = new THREE.Group();
+    knight.add(torso);
+    const mesh = (geometry, material, x, y, z, parent = torso) => this.mesh(geometry, material, x, y, z, parent);
+    const segment = (a, b, radius, parent = torso) => this.addBone(parent, new THREE.Vector3(...a), new THREE.Vector3(...b), radius, bone);
+
+    // Open rib cage: curved ribs, a separate sternum, and visible vertebrae.
+    for (let index = 0; index < 7; index++) {
+      mesh(new THREE.BoxGeometry(.058, .035, .057), bone, 0, .43 + index * .058, -.045);
+    }
+    for (let index = 0; index < 4; index++) {
+      const y = .585 + index * .054;
+      const width = .13 + Math.sin(index / 3 * Math.PI) * .05;
+      for (const side of [-1, 1]) {
+        const rib = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, y + .025, -.075),
+          new THREE.Vector3(side * width * .85, y + .03, -.065),
+          new THREE.Vector3(side * width, y, .025),
+          new THREE.Vector3(side * width * .7, y - .025, .115),
+          new THREE.Vector3(side * .025, y - .035, .12)
+        ]);
+        mesh(new THREE.TubeGeometry(rib, 10, .014, 5, false), bone, 0, 0, 0);
+      }
+    }
+    segment([0, .57, .12], [0, .755, .12], .017);
+    segment([-.20, .79, 0], [0, .805, .02], .022);
+    segment([0, .805, .02], [.20, .79, 0], .022);
+    segment([0, .79, -.045], [0, .90, -.015], .025);
+    for (const side of [-1, 1]) {
+      const hip = mesh(new THREE.TorusGeometry(.066, .024, 5, 7, Math.PI * 1.55), bone, side * .065, .435, 0);
+      hip.rotation.z = side * -.38;
+      segment([0, .43, -.04], [side * .10, .39, 0], .028);
+      segment([side * .10, .40, 0], [side * .12, .285, .015], .034);
+      mesh(new THREE.DodecahedronGeometry(.043, 0), bone, side * .12, .28, .02);
+      segment([side * .12 - .019, .265, .015], [side * .13 - .017, .135, .025], .017);
+      segment([side * .12 + .019, .265, .015], [side * .13 + .017, .135, .025], .013);
+      const boot = mesh(new THREE.BoxGeometry(.14, .10, .23), steel, side * .13, .075, .06);
+      boot.userData.armorPiece = "boot";
+      mesh(new THREE.BoxGeometry(.145, .025, .12), edge, side * .13, .12, .10, boot.parent);
+    }
+
+    // The helmet covers the crown and sides, leaving the entire skull face open.
+    const head = new THREE.Group();
+    torso.add(head);
+    mesh(new THREE.DodecahedronGeometry(.139, 1), bone, 0, .995, -.005, head).scale.set(1, 1.02, .9);
+    mesh(new THREE.BoxGeometry(.174, .10, .055), bone, 0, .973, .104, head);
+    for (const side of [-1, 1]) {
+      const socket = mesh(new THREE.BoxGeometry(.057, .048, .018), sockets, side * .047, 1.003, .138, head);
+      socket.rotation.z = side * -.14;
+      mesh(new THREE.BoxGeometry(.037, .03, .044), bone, side * .075, .955, .12, head);
+    }
+    mesh(new THREE.ConeGeometry(.022, .035, 3), sockets, 0, .969, .145, head).rotation.z = Math.PI;
+    mesh(new THREE.BoxGeometry(.134, .042, .06), bone, 0, .915, .105, head);
+    mesh(new THREE.BoxGeometry(.12, .012, .013), sockets, 0, .941, .143, head);
+    for (let index = 0; index < 5; index++) {
+      mesh(new THREE.BoxGeometry(.013, .024, .012), bone, (index - 2) * .023, .941, .151, head);
+    }
+    const helmet = new THREE.Group();
+    helmet.userData.armorPiece = "helmet";
+    head.add(helmet);
+    mesh(new THREE.SphereGeometry(.16, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), steel, 0, 1.052, -.005, helmet).scale.set(1, .82, 1);
+    mesh(new THREE.BoxGeometry(.302, .026, .075), edge, 0, 1.056, .075, helmet);
+    for (const side of [-1, 1]) {
+      mesh(new THREE.BoxGeometry(.026, .075, .13), steel, side * .139, 1.015, -.022, helmet);
+    }
+
+    // A single moving hilt carries both hands, keeping their grip together through the swing.
+    const rig = new THREE.Group();
+    rig.position.set(0, .72, .015);
+    torso.add(rig);
+    const sword = new THREE.Group();
+    sword.position.set(.21, -.09, .27);
+    rig.add(sword);
+    const bladeShape = new THREE.Shape();
+    bladeShape.moveTo(-.055, .025);
+    bladeShape.lineTo(-.071, .76);
+    bladeShape.lineTo(0, .98);
+    bladeShape.lineTo(.071, .76);
+    bladeShape.lineTo(.055, .025);
+    bladeShape.closePath();
+    const blade = mesh(new THREE.ExtrudeGeometry(bladeShape, { depth: .033, bevelEnabled: true, bevelThickness: .005, bevelSize: .006, bevelSegments: 1, steps: 1 }), edge, 0, 0, -.0165, sword);
+    mesh(new THREE.BoxGeometry(.014, .65, .006), steel, 0, .39, .023, sword);
+    mesh(new THREE.BoxGeometry(.29, .036, .06), steel, 0, .015, 0, sword);
+    mesh(new THREE.CylinderGeometry(.023, .023, .27, 6), this.mat.wood, 0, -.14, 0, sword);
+    mesh(new THREE.OctahedronGeometry(.044, 0), steel, 0, -.29, 0, sword);
+    const hands = [-.205, -.06].map(y => {
+      const hand = mesh(new THREE.BoxGeometry(.07, .054, .065), bone, 0, y, .005, sword);
+      for (let index = 0; index < 3; index++) {
+        mesh(new THREE.BoxGeometry(.009, .041, .01), bone, -.021 + index * .021, 0, .036, hand);
+      }
+      return hand;
+    });
+    const arms = [-1, 1].map((side, index) => {
+      const shoulder = new THREE.Vector3(side * .20, .785, 0);
+      mesh(new THREE.DodecahedronGeometry(.045, 0), bone, shoulder.x, shoulder.y, shoulder.z);
+      const upper = mesh(new THREE.CylinderGeometry(.027, .027, 1, 6), bone, 0, 0, 0);
+      const forearm = mesh(new THREE.CylinderGeometry(.047, .037, 1, 6), steel, 0, 0, 0);
+      forearm.userData.armorPiece = "forearm";
+      const elbow = mesh(new THREE.DodecahedronGeometry(.036, 0), bone, 0, 0, 0);
+      return { shoulder, upper, forearm, elbow, hand: hands[index], side };
+    });
+    Object.assign(knight.userData, { skeletonKnight: true, torso, head, helmet, sword, swordBlade: blade, twoHandedRig: rig, hands, arms });
+    this.animateSkeletonKnight(knight, 0, false);
+    return knight;
+  }
+
+  animateSkeletonKnight(knight, progress, attacking) {
+    const { torso, twoHandedRig: rig, arms } = knight.userData;
+    let tilt = -.18;
+    if (attacking) {
+      if (progress < .28) tilt = THREE.MathUtils.lerp(-.18, -1.1, progress / .28);
+      else if (progress < .65) tilt = THREE.MathUtils.lerp(-1.1, 1.45, (progress - .28) / .37);
+      else tilt = THREE.MathUtils.lerp(1.45, -.18, (progress - .65) / .35);
+    }
+    rig.rotation.set(tilt, 0, -.18);
+    torso.rotation.y = attacking ? -.15 * Math.sin(progress * Math.PI) : 0;
+    torso.updateWorldMatrix(true, true);
+    const up = new THREE.Vector3(0, 1, 0);
+    const setSegment = (mesh, from, to) => {
+      const direction = new THREE.Vector3().subVectors(to, from);
+      mesh.position.copy(from).add(to).multiplyScalar(.5);
+      mesh.scale.y = direction.length();
+      mesh.quaternion.setFromUnitVectors(up, direction.normalize());
+    };
+    for (const arm of arms) {
+      const grip = torso.worldToLocal(arm.hand.getWorldPosition(new THREE.Vector3()));
+      const elbow = new THREE.Vector3(arm.side * .29, (arm.shoulder.y + grip.y) * .5 - .07, grip.z * .48);
+      arm.elbow.position.copy(elbow);
+      setSegment(arm.upper, arm.shoulder, elbow);
+      setSegment(arm.forearm, elbow, grip);
+    }
   }
 
   createPlayerKnightModel() {

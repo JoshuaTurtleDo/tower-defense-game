@@ -57,6 +57,7 @@ function openMerchantStore() {
 }
 
 function queueMerchantStore() {
+  if (state.sandbox) return;
   state.merchantStorePending = true;
   if (state.bossDefeatedThisWave) openMerchantStore();
   else showAnnouncement("Merchant defeated — defeat the event boss to unlock his relic shop");

@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Stonewatch Keep</title>
-    <link rel="stylesheet" href="styles.css?v=20260924-knight-paths" />
+    <link rel="stylesheet" href="styles.css?v=20261130-sandbox" />
   </head>
   <body>
     <main class="game-shell">
@@ -23,7 +23,7 @@
         <div class="resource-bar" aria-label="Game resources">
           <div class="resource"><span class="resource-icon gold">●</span><span><small>Gold</small><strong id="goldValue">250</strong></span></div>
           <div class="resource"><span class="resource-icon lives">♥</span><span><small>Keep</small><strong id="livesValue">20</strong></span></div>
-          <div class="resource"><span class="resource-icon wave">⚑</span><span><small>Wave</small><strong id="waveValue">0 / 30</strong></span></div>
+          <div class="resource"><span class="resource-icon wave">⚑</span><span><small id="waveLabel">Wave</small><strong id="waveValue">0 / 40</strong></span></div>
         </div>
       </header>
 
@@ -48,6 +48,40 @@
         </div>
 
         <aside class="command-panel">
+          <details id="sandboxPanel" class="sandbox-panel hidden" open>
+            <summary>Sandbox controls</summary>
+            <p class="sandbox-copy">Build freely and test your defenses against any enemy.</p>
+            <form id="sandboxSpawnForm" class="sandbox-fields">
+              <label class="sandbox-wide">Enemy<select id="sandboxEnemy"></select></label>
+              <label>Count<input id="sandboxCount" type="number" min="1" max="50" value="10" required /></label>
+              <label>Spacing<select id="sandboxSpacing">
+                <option value="0.12">Tight</option>
+                <option value="0.35" selected>Normal</option>
+                <option value="0.8">Spread out</option>
+                <option value="1.5">Wide</option>
+              </select></label>
+              <button id="sandboxSpawnButton" type="submit" class="start-wave-button sandbox-wide">Send enemies</button>
+            </form>
+            <div class="sandbox-fields sandbox-wave">
+              <label>Test at wave<input id="sandboxWave" type="number" min="1" max="40" value="1" required /></label>
+              <button id="sandboxWaveButton" type="button" class="menu-secondary-button">Run full wave</button>
+            </div>
+            <p id="sandboxStatus" class="sandbox-copy">Choose a wave to set enemy strength.</p>
+            <div class="sandbox-counters" aria-label="Test counts">
+              <span>On road <strong id="sandboxOnRoad">0</strong></span>
+              <span>Queued <strong id="sandboxQueued">0</strong></span>
+              <span>Breaches <strong id="sandboxBreaches">0</strong></span>
+            </div>
+            <button id="sandboxClearButton" type="button" class="menu-secondary-button">Clear enemies</button>
+            <details class="sandbox-extras">
+              <summary>Relics and reset</summary>
+              <div class="sandbox-fields">
+                <label class="sandbox-wide">Relic<select id="sandboxRelic"></select></label>
+                <button id="sandboxRelicButton" type="button" class="menu-secondary-button sandbox-wide">Add to satchel</button>
+                <button id="sandboxResetButton" type="button" class="menu-secondary-button sandbox-wide">Reset sandbox board</button>
+              </div>
+            </details>
+          </details>
           <section id="buildPanel">
             <p class="panel-kicker">THE KING'S ARMORY</p>
             <h2>Build a defense</h2>
@@ -141,6 +175,7 @@
             <p id="branchHint" class="branch-hint hidden">Choose this spire's final discipline. This choice is permanent.</p>
             <button id="upgradeButton" class="action-button"><span id="upgradeLabel">Upgrade</span><span id="upgradeCost">90 gold</span></button>
             <button id="swordthrowerUpgradeButton" class="action-button knight-path-action hidden"><span>Swordthrower Path</span><span id="swordthrowerUpgradeCost">— gold</span></button>
+            <button id="skeletonKnightUpgradeButton" class="action-button knight-path-action hidden" title="Heavy two-handed strikes: 50% physical, 50% magic damage. Slower swings with Runeblade-level sustained damage."><span>Skeleton Knight</span><span id="skeletonKnightUpgradeCost">— gold</span></button>
             <button id="frostUpgradeButton" class="action-button frost-action hidden"><span>Frost Path</span><span id="frostUpgradeCost">170 gold</span></button>
             <button id="graveUpgradeButton" class="action-button grave-action hidden"><span>Gravestone Path</span><span id="graveUpgradeCost">255 gold</span></button>
             <button id="evolvedBoomersUpgradeButton" class="action-button boomer-action hidden"><span>Evolved Boomers</span><span id="evolvedBoomersUpgradeCost">360 gold</span></button>
@@ -180,7 +215,7 @@
             <p id="relicInventoryHint">Select a defense to equip a relic by clicking or dragging.</p>
           </section>
 
-          <div class="wave-card">
+          <div id="campaignWaveCard" class="wave-card">
             <div class="wave-card-top"><span>Next assault</span><strong id="nextWaveText">Scouts</strong></div>
             <div class="wave-preview" id="wavePreview"></div>
             <p class="resistance-hint">Hover an enemy badge to view its resistances</p>
@@ -284,6 +319,11 @@
               <span><strong>Endless Siege</strong><small>Play the full campaign, then face stronger looping waves, bosses, Merchants, and themed events forever.</small></span>
               <em>No limit</em>
             </button>
+            <button id="sandboxModeButton" class="mode-card sandbox-mode-card">
+              <span class="mode-icon">⚒</span>
+              <span><strong>Sandbox</strong><small>Build with unlimited gold, send any enemy, and replay any campaign wave.</small></span>
+              <em>Practice</em>
+            </button>
           </div>
           <p class="mode-warning">Starting a mode begins a fresh battle.</p>
         </div>
@@ -327,23 +367,24 @@
 
     <script src="node_modules/three/build/three.min.js"></script>
     <script src="js/rendering/defense-icons.js?v=20260924-medieval-knight"></script>
-    <script src="graphics3d.js?v=20260924-knight-sword-grip"></script>
+    <script src="graphics3d.js?v=20261130-skeleton-knight"></script>
     <!-- Game modules are deliberately ordered from shared data through startup. -->
     <script src="js/game/config.js?v=20260911-five-level-upgrades"></script>
-    <script src="js/game/content.js?v=20260924-knight-paths"></script>
+    <script src="js/game/content.js?v=20261130-skeleton-knight"></script>
     <script src="js/game/progression.js?v=20260924-passive-squares"></script>
-    <script src="js/game/state.js?v=20260908-thief-events"></script>
-    <script src="js/game/defenses.js?v=20260924-knight-paths"></script>
-    <script src="js/game/troops.js?v=20260911-five-level-upgrades"></script>
-    <script src="js/game/upgrade-paths.js?v=20260924-knight-paths"></script>
-    <script src="js/game/relics-and-trees.js?v=20260904-single-purchase"></script>
+    <script src="js/game/state.js?v=20261130-sandbox"></script>
+    <script src="js/game/defenses.js?v=20261130-skeleton-knight"></script>
+    <script src="js/game/troops.js?v=20261130-sandbox"></script>
+    <script src="js/game/upgrade-paths.js?v=20261130-skeleton-knight"></script>
+    <script src="js/game/relics-and-trees.js?v=20261130-sandbox"></script>
     <script src="js/game/control-effects.js?v=20260903-glacier-yeti"></script>
-    <script src="js/game/simulation.js?v=20260924-knight-paths"></script>
-    <script src="js/game/combat.js?v=20260924-knight-paths"></script>
+    <script src="js/game/simulation.js?v=20261130-sandbox"></script>
+    <script src="js/game/combat.js?v=20261130-sandbox"></script>
     <script src="js/game/fallback-renderer.js?v=20260908-cannon"></script>
-    <script src="js/game/interface.js?v=20260924-knight-paths"></script>
+    <script src="js/game/interface.js?v=20261130-sandbox"></script>
     <script src="js/game/monster-index.js?v=20260908-thief-events"></script>
-    <script src="js/game/input.js?v=20260924-knight-paths"></script>
+    <script src="js/game/sandbox.js?v=20261130-sandbox"></script>
+    <script src="js/game/input.js?v=20261130-sandbox"></script>
     <script src="js/game/main.js?v=20260831-mine-income"></script>
   </body>
 </html>

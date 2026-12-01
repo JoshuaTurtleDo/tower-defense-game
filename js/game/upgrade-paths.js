@@ -182,6 +182,23 @@ function chooseSwordthrowerPath() {
   updateUI();
 }
 
+function chooseSkeletonKnightPath() {
+  const tower = state.selectedTower;
+  if (!tower || tower.type !== "knight" || tower.level !== SPECIALIZATION_CHOICE_LEVEL) return;
+  const cost = upgradeCost(tower);
+  if (cost === null || state.gold < cost) return;
+  state.gold -= cost;
+  tower.spent += cost;
+  tower.level++;
+  tower.specialization = "skeleton";
+  tower.cooldown = 0;
+  tower.attackSwing = 0;
+  burst(tower.x, tower.y, "#d9d1b9", 24);
+  showAnnouncement("Skeleton Knight unlocked — greatsword strikes deal half physical, half magic damage");
+  showInspectPanel(tower);
+  updateUI();
+}
+
 function sellTower() {
   const tower = state.selectedTower;
   if (!tower) return;

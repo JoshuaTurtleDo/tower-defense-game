@@ -19,6 +19,7 @@ const thiefCloseup = process.argv.includes("--thief-closeup");
 const passiveTreePreview = process.argv.includes("--passive-tree");
 const knightCloseup = process.argv.includes("--knight-closeup");
 const knightPathCloseup = process.argv.find(argument => argument.startsWith("--knight-path="))?.split("=")[1] || null;
+const knightPose = process.argv.find(argument => argument.startsWith("--knight-pose="))?.split("=")[1] || "strike";
 
 async function capturePreview() {
   const window = new BrowserWindow({
@@ -353,14 +354,17 @@ async function capturePreview() {
       upgradeTower();
       upgradeTower();
       if ("${knightPathCloseup}" === "swordthrower") chooseSwordthrowerPath();
-      else upgradeTower();
-      spawnEnemy("ogre");
+      else if ("${knightPathCloseup}" === "skeleton") chooseSkeletonKnightPath();
+      else if ("${knightPathCloseup}" !== "choice") upgradeTower();
+      spawnEnemy("${knightPathCloseup}" === "skeleton" ? "orc" : "ogre");
       const target = state.enemies[0];
       const targetOffset = "${knightPathCloseup}" === "swordthrower" ? CELL * 2.4 : 54;
-      Object.assign(target, { x: knight.x + targetOffset, y: knight.y, pathIndex: 7, moving: false, speed: 0 });
+      Object.assign(target, { x: knight.x + targetOffset, y: knight.y, pathIndex: 7, moving: false, speed: 0, hp: 100000, maxHp: 100000 });
       knight.cooldown = 0;
       update(.01);
-      knight.attackSwing = .21;
+      knight.attackSwing = "${knightPathCloseup}" === "skeleton"
+        ? knightPaths.skeleton.swingDuration * ("${knightPose}" === "idle" ? 0 : "${knightPose}" === "windup" ? .8 : .4)
+        : .21;
       knight.angle = 0;
       state.paused = true;
       document.getElementById("pauseOverlay").classList.add("hidden");
@@ -370,6 +374,19 @@ async function capturePreview() {
       const focus = graphics3D.worldFromGame(knight.x + (targetOffset > CELL ? targetOffset / 2 : 22), knight.y, .58);
       graphics3D.orbitTarget.copy(focus);
       graphics3D.setOrbitFromPosition(new THREE.Vector3(focus.x + 2.2, focus.y + 1.55, focus.z - 2.6));
+      if ("${knightPathCloseup}" === "skeleton") {
+        graphics3D.setHealthBarsVisible(false);
+        state.particles = [];
+        if ("${knightPose}" !== "strike") state.enemies = [];
+        const skeletonFocus = graphics3D.worldFromGame(knight.x, knight.y, .39);
+        graphics3D.orbitTarget.copy(skeletonFocus);
+        graphics3D.setOrbitFromPosition(new THREE.Vector3(skeletonFocus.x + 1.35, skeletonFocus.y + .62, skeletonFocus.z + .85));
+      }
+      if ("${knightPathCloseup}" === "choice") {
+        const panel = document.querySelector(".command-panel");
+        const button = document.getElementById("skeletonKnightUpgradeButton");
+        panel.scrollTop += button.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom + 40;
+      }
     }
     return { gold: state.gold, towers: state.towers.length, enemies: state.enemies.length };
   })()`);
@@ -381,7 +398,7 @@ async function capturePreview() {
   const outputDirectory = path.join(__dirname, "..", "out");
   fs.mkdirSync(outputDirectory, { recursive: true });
   const outputName = ogreCloseup ? "ogre-closeup.png" : wizardCloseup ? "wizard-closeup.png" : archerCloseup ? "archer-closeup.png" : eventShowcase ? "event-showcase.png" : eventBossShowcase ? "event-miniboss-showcase.png" : horsemanCloseup ? "horseman-skeletal-closeup.png" : yetiCloseup ? "glacier-yeti-closeup.png" : flameBallistaCloseup ? "flame-ballista-closeup.png" : witchCombat ? "witch-ranged-combat.png" : "visual-preview.png";
-  const outputPath = path.join(outputDirectory, knightPathCloseup ? `knight-${knightPathCloseup}.png` : knightCloseup ? "knight-closeup.png" : passiveTreePreview ? "passive-tree.png" : mortarCloseup ? "mortar-closeup.png" : goldenCannonCloseup ? "golden-cannon-closeup.png" : thiefCloseup ? "thief-leader-closeup.png" : cannonCloseup ? "cannon-closeup.png" : outputName);
+  const outputPath = path.join(outputDirectory, knightPathCloseup ? `knight-${knightPathCloseup}-${knightPose}.png` : knightCloseup ? "knight-closeup.png" : passiveTreePreview ? "passive-tree.png" : mortarCloseup ? "mortar-closeup.png" : goldenCannonCloseup ? "golden-cannon-closeup.png" : thiefCloseup ? "thief-leader-closeup.png" : cannonCloseup ? "cannon-closeup.png" : outputName);
   fs.writeFileSync(outputPath, image.toPNG());
   console.log(outputPath);
   app.quit();

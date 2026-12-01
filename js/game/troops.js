@@ -426,19 +426,21 @@ function breatheDragonFire(dragon, blocker) {
 
 function summonWraiths(witch) {
   const amount = Math.min(2, witch.summonsRemaining);
+  let summoned = 0;
   for (let index = 0; index < amount; index++) {
-    spawnEnemy("wraith");
-    const wraith = state.enemies[state.enemies.length - 1];
+    const wraith = spawnEnemy("wraith");
+    if (!wraith) break;
     const angle = witch.combatAngle || 0;
     const side = index === 0 ? -1 : 1;
     wraith.x = witch.x - Math.sin(angle) * side * 11;
     wraith.y = witch.y + Math.cos(angle) * side * 11;
     wraith.pathIndex = Math.max(1, witch.pathIndex);
     wraith.phase = witch.phase + side * 1.4;
+    summoned++;
   }
-  witch.summonsRemaining -= amount;
+  witch.summonsRemaining -= summoned;
   witch.summonCooldown = 4.5;
-  burst(witch.x, witch.y, "#9be7d7", 18);
+  if (summoned) burst(witch.x, witch.y, "#9be7d7", 18);
 }
 
 function summonBossMinions(boss) {
@@ -446,18 +448,20 @@ function summonBossMinions(boss) {
   const count = base.bossSummonCount || 5;
   const interval = base.bossSummonInterval || 15;
   const angle = boss.combatAngle || Math.atan2(pathPoints[Math.min(pathPoints.length - 1, boss.pathIndex + 1)].y - boss.y, pathPoints[Math.min(pathPoints.length - 1, boss.pathIndex + 1)].x - boss.x);
+  let summoned = 0;
   for (let index = 0; index < count; index++) {
-    spawnEnemy(boss.type, { bossMinion: true });
-    const minion = state.enemies[state.enemies.length - 1];
+    const minion = spawnEnemy(boss.type, { bossMinion: true });
+    if (!minion) break;
     const side = (index - (count - 1) / 2) * 10;
     minion.x = boss.x - Math.cos(angle) * 13 - Math.sin(angle) * side;
     minion.y = boss.y - Math.sin(angle) * 13 + Math.cos(angle) * side;
     minion.pathIndex = Math.max(1, boss.pathIndex);
     minion.phase = boss.phase + index * .8;
+    summoned++;
   }
   boss.bossSummonTimer = interval;
-  boss.bossSummonsMade = (boss.bossSummonsMade || 0) + count;
-  burst(boss.x, boss.y, base.color, 24);
+  boss.bossSummonsMade = (boss.bossSummonsMade || 0) + summoned;
+  if (summoned) burst(boss.x, boss.y, base.color, 24);
 }
 
 function fireWitchProjectile(witch, target) {

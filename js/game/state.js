@@ -31,7 +31,8 @@ function freshState() {
     gameMode: activeGameMode,
     gameStarted: true,
     menuOpen: false,
-    gold: 250,
+    gold: activeGameMode === "sandbox" ? Infinity : 250,
+    sandbox: activeGameMode === "sandbox" ? { breaches: 0, status: "Choose a wave to set enemy strength." } : null,
     lives: 20,
     wave: 0,
     enemies: [],
@@ -87,6 +88,7 @@ function resetGame(mode = activeGameMode) {
   document.getElementById("pauseOverlay").classList.add("hidden");
   document.getElementById("pauseButton").textContent = "Ⅱ";
   document.getElementById("speedButton").textContent = "1×";
+  if (state.sandbox) resetSandboxControls();
   showBuildPanel();
   renderInventory();
   updateUI();
@@ -101,10 +103,14 @@ function awardGold(baseAmount) {
 }
 
 function startWave() {
+  if (state.sandbox) return;
   const waveNumber = state.wave + 1;
   const wave = getWaveDefinition(waveNumber);
   if (state.waveActive || state.ended || state.menuOpen || !wave) return;
-  const event = getWaveEvent(waveNumber);
+  beginWave(waveNumber, wave, getWaveEvent(waveNumber));
+}
+
+function beginWave(waveNumber, wave, event) {
   state.waveActive = true;
   state.waveStartLives = state.lives;
   state.merchantStorePending = false;
@@ -116,20 +122,21 @@ function startWave() {
     ? combineWaveAndEvent(wave.units, event.units)
     : wave.units.map(unit => ({ ...unit }));
   state.spawnTimer = .35;
-  state.wave++;
+  state.wave = waveNumber;
   showAnnouncement(event ? `Wave ${state.wave} — Event: ${event.name}!` : `Wave ${state.wave} — ${wave.name}`);
   updateUI();
 }
 
 function spawnEnemy(type, options = {}) {
+  if (state.sandbox && state.enemies.length >= SANDBOX_ACTIVE_ENEMY_LIMIT) return null;
   const base = enemyTypes[type];
-  discoverMonster(type);
+  if (!state.sandbox) discoverMonster(type);
   const bossMinion = Boolean(options.bossMinion);
   const scale = 1 + Math.max(0, state.wave - 1) * .11;
   const minionHealthScale = bossMinion ? base.bossSummonHealthScale || .02 : 1;
   const minionDamageScale = bossMinion ? base.bossSummonDamageScale || .05 : 1;
   const bossSummonsUnlocked = state.wave >= BOSS_SUMMON_UNLOCK_WAVE;
-  state.enemies.push({
+  const enemy = {
     type,
     x: pathPoints[0].x,
     y: pathPoints[0].y,
@@ -187,5 +194,7 @@ function spawnEnemy(type, options = {}) {
     dead: false,
     reached: false,
     hitFlash: 0
-  });
+  };
+  state.enemies.push(enemy);
+  return enemy;
 }
