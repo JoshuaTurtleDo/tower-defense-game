@@ -353,6 +353,14 @@ function update(dt) {
       const target = candidates[0];
       if (target) tower.angle = Math.atan2(target.y - tower.y, target.x - tower.x);
 
+      if (tower.specialization === "huntress") {
+        if (target && tower.cooldown <= 0) {
+          fireHuntressArrow(tower, stats);
+          tower.archerShotTimers[0] = .22;
+          tower.cooldown = stats.cooldown;
+        }
+        continue;
+      }
       if (tower.specialization === "slingshooters") {
         tower.volleyShotsRemaining = 0;
         if (target && tower.cooldown <= 0) {
@@ -415,6 +423,10 @@ function update(dt) {
 
   for (const projectile of state.projectiles) {
     if (projectile.dead) continue;
+    if (projectile.variant === "huntressArrow") {
+      advanceHuntressArrow(projectile, dt);
+      continue;
+    }
     if (projectile.variant === "mortarShell") {
       // Track the last known aim point, then land even if the target was killed.
       if (projectile.target && !projectile.target.dead && !projectile.target.reached) {

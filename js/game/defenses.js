@@ -128,6 +128,12 @@ function towerStats(tower) {
     stats.cooldown *= 1.85;
     stats.splash = 72;
     stats.projectileSpeed = 310;
+  } else if (tower.type === "archer" && (tower.specialization === "elves" || tower.specialization === "huntress")) {
+    stats.range *= elfArcherPath.rangeMultiplier;
+    if (tower.specialization === "huntress") {
+      stats.damage *= elfHuntress.damageMultiplier;
+      stats.cooldown *= elfHuntress.cooldownMultiplier;
+    }
   }
   if (tower.type === "barracks" && tower.specialization === "graveyard") {
     stats.damage *= .62;
@@ -186,7 +192,7 @@ function towerStats(tower) {
     stats.magicDamage = stats.damage * knightPaths.skeleton.magicDamageShare;
     stats.physicalDamage = stats.damage - stats.magicDamage;
     if (tower.necronomicon) {
-      stats.bookDamage = stats.damage * necronomicon.damageRatio;
+      stats.bookDamage = stats.damage;
       stats.bookRange = stats.range * necronomicon.rangeMultiplier;
       stats.bookCooldown = stats.cooldown * necronomicon.cooldownMultiplier;
     }

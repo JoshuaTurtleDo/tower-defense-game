@@ -6,6 +6,8 @@ const { app, BrowserWindow } = require("electron");
 const ogreCloseup = process.argv.includes("--ogre-closeup");
 const wizardCloseup = process.argv.includes("--wizard-closeup");
 const archerCloseup = process.argv.includes("--archer-closeup");
+const elfCloseup = process.argv.includes("--elf-closeup");
+const huntressCloseup = process.argv.includes("--huntress-closeup");
 const eventShowcase = process.argv.includes("--event-showcase");
 const eventBossShowcase = process.argv.includes("--event-boss-showcase");
 const horsemanCloseup = process.argv.includes("--horseman-closeup");
@@ -92,27 +94,39 @@ async function capturePreview() {
       graphics3D.orbitTarget.copy(focus);
       graphics3D.setOrbitFromPosition(new THREE.Vector3(focus.x + 2.4, focus.y + 2.05, focus.z - 2.65));
     }
-    if (${archerCloseup}) {
-      const archers = state.towers.find(tower => tower.type === "archer");
-      state.towers = [archers];
-      archers.col = 5;
-      archers.row = 6;
-      archers.x = 5.5 * CELL;
-      archers.y = 6.5 * CELL;
-      state.enemies = [projectileTarget];
-      projectileTarget.x = 9.5 * CELL;
-      projectileTarget.y = 6.5 * CELL;
-      projectileTarget.moving = false;
-      state.projectiles = [];
-      state.selectedTower = archers;
-      archers.angle = Math.atan2(projectileTarget.y - archers.y, projectileTarget.x - archers.x);
+    if (${archerCloseup || elfCloseup || huntressCloseup}) {
+      resetGame("campaign");
+      state.trees = [];
+      state.gold = 9999;
+      state.selectedBuild = "archer";
+      placeTower(5, 6);
+      const archers = state.towers[0];
+      const target = spawnEnemy("ogre");
+      Object.assign(target, { x: archers.x + 2.65 * CELL, y: archers.y, moving: false, speed: 0 });
+      if (${elfCloseup || huntressCloseup}) {
+        upgradeTower();
+        upgradeTower();
+        upgradeTower();
+        chooseArcherPath("elves");
+        if (${huntressCloseup}) upgradeElfHuntress();
+        clearTimeout(announcementTimer);
+        document.getElementById("announcement").classList.add("hidden");
+      }
+      state.paused = true;
+      archers.angle = Math.atan2(target.y - archers.y, target.x - archers.x);
       archers.archerShotTimers = [.2, .12, .04];
       showInspectPanel(archers);
       updateUI();
-      [0, 1, 2].forEach(index => fireProjectile(archers, projectileTarget, towerStats(archers), index));
-      const focus = graphics3D.worldFromGame(archers.x, archers.y, .45);
+      if (${huntressCloseup}) {
+        fireHuntressArrow(archers, towerStats(archers));
+        state.projectiles[0].x += 78;
+      } else {
+        [0, 1, 2].forEach(index => fireProjectile(archers, target, towerStats(archers), index));
+        if (${elfCloseup}) state.projectiles.forEach((projectile, index) => { projectile.x += 48 + index * 14; });
+      }
+      const focus = graphics3D.worldFromGame(archers.x + (${elfCloseup || huntressCloseup} ? 36 : 0), archers.y, .45);
       graphics3D.orbitTarget.copy(focus);
-      graphics3D.setOrbitFromPosition(new THREE.Vector3(focus.x + 2.15, focus.y + 1.85, focus.z - 2.35));
+      graphics3D.setOrbitFromPosition(new THREE.Vector3(focus.x + (${elfCloseup || huntressCloseup} ? 1.10 : 2.15), focus.y + (${elfCloseup || huntressCloseup} ? .91 : 1.85), focus.z - (${elfCloseup || huntressCloseup} ? 1.80 : 2.35)));
     }
     if (${eventShowcase}) {
       state.towers = [];
@@ -391,7 +405,8 @@ async function capturePreview() {
         }
         const skeletonFocus = graphics3D.worldFromGame(knight.x, knight.y, .39);
         graphics3D.orbitTarget.copy(skeletonFocus);
-        graphics3D.setOrbitFromPosition(new THREE.Vector3(skeletonFocus.x + 1.35, skeletonFocus.y + .62, skeletonFocus.z + .85));
+        const fromBehind = "${knightPose}" === "cape";
+        graphics3D.setOrbitFromPosition(new THREE.Vector3(skeletonFocus.x + (fromBehind ? -1.5 : 1.35), skeletonFocus.y + .62, skeletonFocus.z + (fromBehind ? .62 : .85)));
       }
       if ("${knightPathCloseup}" === "choice") {
         const panel = document.querySelector(".command-panel");
@@ -408,7 +423,7 @@ async function capturePreview() {
   const image = await window.webContents.capturePage();
   const outputDirectory = path.join(__dirname, "..", "out");
   fs.mkdirSync(outputDirectory, { recursive: true });
-  const outputName = ogreCloseup ? "ogre-closeup.png" : wizardCloseup ? "wizard-closeup.png" : archerCloseup ? "archer-closeup.png" : eventShowcase ? "event-showcase.png" : eventBossShowcase ? "event-miniboss-showcase.png" : horsemanCloseup ? "horseman-skeletal-closeup.png" : yetiCloseup ? "glacier-yeti-closeup.png" : flameBallistaCloseup ? "flame-ballista-closeup.png" : witchCombat ? "witch-ranged-combat.png" : "visual-preview.png";
+  const outputName = huntressCloseup ? "elf-huntress-closeup.png" : elfCloseup ? "elf-archers-closeup.png" : ogreCloseup ? "ogre-closeup.png" : wizardCloseup ? "wizard-closeup.png" : archerCloseup ? "archer-closeup.png" : eventShowcase ? "event-showcase.png" : eventBossShowcase ? "event-miniboss-showcase.png" : horsemanCloseup ? "horseman-skeletal-closeup.png" : yetiCloseup ? "glacier-yeti-closeup.png" : flameBallistaCloseup ? "flame-ballista-closeup.png" : witchCombat ? "witch-ranged-combat.png" : "visual-preview.png";
   const outputPath = path.join(outputDirectory, knightPathCloseup ? `knight-${knightPathCloseup}-${knightPose}.png` : knightCloseup ? "knight-closeup.png" : passiveTreePreview ? "passive-tree.png" : mortarCloseup ? "mortar-closeup.png" : goldenCannonCloseup ? "golden-cannon-closeup.png" : thiefCloseup ? "thief-leader-closeup.png" : cannonCloseup ? "cannon-closeup.png" : outputName);
   fs.writeFileSync(outputPath, image.toPNG());
   console.log(outputPath);

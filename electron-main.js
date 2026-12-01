@@ -509,6 +509,7 @@ function createWindow() {
               update(.01);
               const spell = state.projectiles.find(projectile => projectile.variant === "necronomiconHex");
               const splitTargets = close.hp < 10000 && far.hp === 10000 && spell?.target === far && spell.damageType === "magic";
+              const equalSwordDamage = spell?.damage === stats.damage && stats.bookDamage === stats.physicalDamage + stats.magicDamage;
               graphics3D.render(state, hoverCell, canPlace, towerStats);
               const model = graphics3D.towerMeshes.get(knight);
               const figure = model?.userData.playerKnight;
@@ -535,7 +536,10 @@ function createWindow() {
               knight.bookCooldown = knight.cooldown = 0;
               update(.01);
               const castsOutsideSwordRange = !far.necronomiconHexes?.length && state.projectiles.some(projectile => projectile.target === far);
-              const checks = { locked, available, needsGold, purchased, swordRetained, splitTargets, twoItemsVisible, greenProjectile, delayedImpact, fiveTicks, sixTicks, soloTarget, castsOutsideSwordRange };
+              knight.items.push("sword");
+              const buffed = towerStats(knight);
+              const buffedDamageMatches = buffed.bookDamage === buffed.damage && buffed.damage > stats.damage;
+              const checks = { locked, available, needsGold, purchased, swordRetained, splitTargets, equalSwordDamage, twoItemsVisible, greenProjectile, delayedImpact, fiveTicks, sixTicks, soloTarget, castsOutsideSwordRange, buffedDamageMatches };
               return Object.values(checks).every(Boolean) || "Necronomicon mismatch: " + JSON.stringify(checks);
             } catch (error) {
               return "Necronomicon error: " + (error.stack || error.message);
@@ -952,7 +956,91 @@ function createWindow() {
               const slingModel = graphics3D.towerMeshes.get(slingTower);
               const slingPathWorks = slingTower.level === 5 && slingTower.specialization === "slingshooters" && slingStats.damage === 120 && slingStats.splash === 72 && slingStats.cooldown > unbranchedLevelFour.cooldown && Boolean(slingModel?.userData.slingshot) && slingModel.userData.slingWorkers.length === 3 && projectileRendered && areaDamaged;
 
-              return riflePathWorks && slingPathWorks;
+              resetGame();
+              state.gold = 9999;
+              state.selectedBuild = "archer";
+              placeTower(1, 1);
+              const elves = state.towers[0];
+              const elfButton = document.getElementById("elfUpgradeButton");
+              const lockedEarly = elfButton.classList.contains("hidden");
+              upgradeTower();
+              upgradeTower();
+              upgradeTower();
+              const price = upgradeCost(elves);
+              const elfChoice = !elfButton.classList.contains("hidden") && !elfButton.disabled &&
+                document.getElementById("elfUpgradeCost").textContent === price + " gold" &&
+                !document.getElementById("slingUpgradeButton").classList.contains("hidden") &&
+                document.getElementById("upgradeLabel").textContent === "Riflemen Path";
+              graphics3D.render(state, hoverCell, canPlace, towerStats);
+              const ordinaryBows = graphics3D.towerMeshes.get(elves)?.userData.archers.map(archer => archer.bow.scale.y);
+              const goldBefore = state.gold;
+              elfButton.click();
+              const elfStats = towerStats(elves);
+              const ordinaryStats = towerStats({ ...elves, specialization: null });
+              const elfUpgrade = elves.level === 5 && elves.specialization === "elves" && state.gold === goldBefore - price &&
+                elfButton.classList.contains("hidden") && document.getElementById("selectedName").textContent === "Elf Archers";
+              const rangeBonus = elfStats.range > ordinaryStats.range &&
+                Math.abs(elfStats.range / ordinaryStats.range - elfArcherPath.rangeMultiplier) < .001 &&
+                elfStats.damage === ordinaryStats.damage && elfStats.cooldown === ordinaryStats.cooldown;
+              const elfTarget = spawnEnemy("ogre");
+              Object.assign(elfTarget, { x: elves.x + ordinaryStats.range + 15, y: elves.y, speed: 0, hp: 10000, maxHp: 10000 });
+              elves.cooldown = 0;
+              for (let frame = 0; frame < 33; frame++) update(.01);
+              graphics3D.render(state, hoverCell, canPlace, towerStats);
+              const arrows = state.projectiles.filter(projectile => projectile.variant === "elfArrow" && projectile.target === elfTarget);
+              const elfVolley = arrows.length === 3 && arrows.every(arrow => arrow.damageType === "physical" && arrow.splash === 0);
+              const trails = arrows.every(arrow => {
+                const trail = graphics3D.projectileMeshes.get(arrow)?.userData.elfTrail;
+                const tint = trail?.geometry.getAttribute("color");
+                return arrow.color === elfArcherPath.trailColor && tint?.itemSize === 4 && tint.getW(0) > tint.getW(4);
+              });
+              const longbows = graphics3D.towerMeshes.get(elves)?.userData.archers;
+              const biggerBows = longbows?.length === 3 && longbows.every((archer, index) => archer.bow.scale.y > ordinaryBows[index]);
+              const huntressButton = document.getElementById("huntressUpgradeButton");
+              const huntressOffered = !huntressButton.classList.contains("hidden") && !huntressButton.disabled;
+              state.gold = elfHuntress.cost - 1;
+              showInspectPanel(elves);
+              upgradeElfHuntress();
+              const huntressNeedsGold = huntressButton.disabled && elves.specialization === "elves";
+              state.gold = elfHuntress.cost;
+              showInspectPanel(elves);
+              huntressButton.click();
+              const huntressStats = towerStats(elves);
+              const huntressPurchased = elves.specialization === "huntress" && elves.level === 5 && state.gold === 0 &&
+                huntressButton.classList.contains("hidden") && document.getElementById("selectedName").textContent === "Elf Huntress" &&
+                document.getElementById("damageTypeStat").textContent === "Magic";
+              state.projectiles = [];
+              state.enemies = [];
+              const enemyAt = (offset, across = 0) => Object.assign(spawnEnemy("skeleton"), {
+                x: elves.x + offset, y: elves.y + across, speed: 0, hp: 10000, maxHp: 10000
+              });
+              const aim = enemyAt(40);
+              aim.pathIndex = 8;
+              const byDistance = [165, 45, 85, 65, 145, 125, 105]
+                .map(offset => enemyAt(offset)).sort((a, b) => a.x - b.x);
+              elves.cooldown = 0;
+              update(.01);
+              const piercingArrow = state.projectiles[0];
+              if (piercingArrow?.variant !== "huntressArrow") return "Huntress did not launch a piercing arrow";
+              graphics3D.render(state, hoverCell, canPlace, towerStats);
+              const huntressModel = graphics3D.towerMeshes.get(elves);
+              let cloakRendered = false;
+              huntressModel?.traverse(object => { if (object.userData.huntressCloak) cloakRendered = true; });
+              const huntressRendered = huntressModel?.userData.archers.length === 1 && cloakRendered &&
+                huntressModel.userData.archers[0].bow.scale.y > longbows[0].bow.scale.y &&
+                graphics3D.projectileMeshes.get(piercingArrow)?.userData.huntressLeaves.length > 0;
+              aim.y += 45;
+              advanceHuntressArrow(piercingArrow, .10);
+              const remainsStraight = !piercingArrow.dead && Math.abs(piercingArrow.y - elves.y) < .001 && aim.hp === 10000;
+              advanceHuntressArrow(piercingArrow, .01);
+              advanceHuntressArrow(piercingArrow, .40);
+              const magicHit = huntressStats.damage * (1 - byDistance[0].magicResistance);
+              const fiveDistinctHits = piercingArrow.dead && piercingArrow.pierced.size === 5 &&
+                byDistance.every((enemy, index) => index < 5
+                  ? enemy.lastDamageType === "magic" && Math.abs(10000 - enemy.hp - magicHit) < .01
+                  : enemy.hp === 10000);
+              const checks = { riflePathWorks, slingPathWorks, lockedEarly, elfChoice, elfUpgrade, rangeBonus, elfVolley, trails, biggerBows, huntressOffered, huntressNeedsGold, huntressPurchased, huntressRendered, remainsStraight, fiveDistinctHits };
+              return Object.values(checks).every(Boolean) || "Archer path mismatch: " + JSON.stringify(checks);
             } catch (error) {
               return "Archer path error: " + (error.stack || error.message);
             }

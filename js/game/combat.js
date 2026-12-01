@@ -17,7 +17,9 @@ function fireProjectile(tower, target, stats, archerIndex = null, overrides = {}
     tower.cannonFiredAt = performance.now();
     burst(tower.x + Math.cos(tower.angle) * 25, tower.y + Math.sin(tower.angle) * 25, "#ffd47a", 7);
   }
-  if (tower.type === "archer") variant = tower.specialization === "slingshooters" ? "slingRock" : tower.specialization === "riflemen" ? "rifle" : "arrow";
+  if (tower.type === "archer") {
+    variant = { slingshooters: "slingRock", riflemen: "rifle", elves: "elfArrow" }[tower.specialization] || "arrow";
+  }
   else if (flamingBallista) variant = "flamingBolt";
   else if (lightningBallista) variant = "lightningBolt";
   else if (tower.type === "ufo") variant = tower.specialization === "massivebeam" ? "ufoMassiveLaser" : "ufoLaser";
@@ -46,7 +48,7 @@ function fireProjectile(tower, target, stats, archerIndex = null, overrides = {}
     splash: overrides.splash ?? stats.splash,
     splashDamage: overrides.splashDamage ?? (tower.type === "cannon" ? stats.damage : undefined),
     speed: overrides.speed || stats.projectileSpeed || base.projectileSpeed,
-    color: variant === "goldenCannonball" ? "#edc34d" : variant === "mortarShell" ? "#a9a699" : projectileColor,
+    color: variant === "goldenCannonball" ? "#edc34d" : variant === "mortarShell" ? "#a9a699" : variant === "elfArrow" ? elfArcherPath.trailColor : projectileColor,
     variant,
     ...(variant === "mortarShell" ? {
       originX, originY, impactX: target.x, impactY: target.y,
@@ -55,6 +57,59 @@ function fireProjectile(tower, target, stats, archerIndex = null, overrides = {}
     } : {}),
     dead: false
   });
+}
+
+function fireHuntressArrow(tower, stats) {
+  const directionX = Math.cos(tower.angle);
+  const directionY = Math.sin(tower.angle);
+  state.projectiles.push({
+    x: tower.x + directionX * elfHuntress.launchDistance,
+    y: tower.y + directionY * elfHuntress.launchDistance,
+    directionX, directionY,
+    owner: tower,
+    type: tower.type,
+    variant: "huntressArrow",
+    damage: stats.damage,
+    damageType: "magic",
+    speed: elfHuntress.projectileSpeed,
+    color: elfHuntress.color,
+    remainingRange: Math.max(0, stats.range - elfHuntress.launchDistance),
+    pierced: new Set(),
+    dead: false
+  });
+}
+
+function advanceHuntressArrow(arrow, dt) {
+  const distance = Math.min(arrow.remainingRange, arrow.speed * dt);
+  const radiusSquared = elfHuntress.hitRadius ** 2;
+  const impacts = [];
+  // Sweep the full step so a fast shot still hits monsters in the order it reaches them.
+  for (const enemy of state.enemies) {
+    if (enemy.dead || enemy.reached || enemy.thrown || arrow.pierced.has(enemy)) continue;
+    const x = enemy.x - arrow.x;
+    const y = enemy.y - arrow.y;
+    const along = x * arrow.directionX + y * arrow.directionY;
+    const across = x * arrow.directionY - y * arrow.directionX;
+    if (across ** 2 > radiusSquared) continue;
+    const contactRadius = Math.sqrt(radiusSquared - across ** 2);
+    if (along + contactRadius < 0 || along - contactRadius > distance) continue;
+    impacts.push({ enemy, entry: Math.max(0, along - contactRadius) });
+  }
+  impacts.sort((first, second) => first.entry - second.entry);
+  for (const { enemy } of impacts) {
+    if (enemy.dead || enemy.reached) continue;
+    arrow.pierced.add(enemy);
+    damageEnemy(enemy, arrow.damage, arrow.owner, arrow.damageType);
+    burst(enemy.x, enemy.y, elfHuntress.color, 8);
+    if (arrow.pierced.size >= elfHuntress.maxHits) {
+      arrow.dead = true;
+      return;
+    }
+  }
+  arrow.x += arrow.directionX * distance;
+  arrow.y += arrow.directionY * distance;
+  arrow.remainingRange -= distance;
+  if (arrow.remainingRange <= 0) arrow.dead = true;
 }
 
 function nextArcaneBounceTarget(projectile, previousTarget) {

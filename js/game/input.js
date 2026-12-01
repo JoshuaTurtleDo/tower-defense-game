@@ -102,6 +102,8 @@ document.getElementById("frostUpgradeButton").addEventListener("click", chooseFr
 document.getElementById("graveUpgradeButton").addEventListener("click", chooseGravestonePath);
 document.getElementById("evolvedBoomersUpgradeButton").addEventListener("click", upgradeEvolvedBoomers);
 document.getElementById("slingUpgradeButton").addEventListener("click", chooseSlingshooterPath);
+document.getElementById("elfUpgradeButton").addEventListener("click", () => chooseArcherPath("elves"));
+document.getElementById("huntressUpgradeButton").addEventListener("click", upgradeElfHuntress);
 document.getElementById("stoneThrowUpgradeButton").addEventListener("click", chooseStoneThrowPath);
 document.getElementById("zeusBowUpgradeButton").addEventListener("click", chooseZeusBowPath);
 document.getElementById("goldenCannonUpgradeButton").addEventListener("click", () => chooseCannonPath("golden"));

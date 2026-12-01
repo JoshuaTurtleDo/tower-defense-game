@@ -84,6 +84,12 @@ function chooseNightspawnPath() {
 }
 
 function chooseSlingshooterPath() {
+  chooseArcherPath("slingshooters");
+}
+
+function chooseArcherPath(specialization) {
+  const elves = specialization === "elves";
+  if (!elves && specialization !== "slingshooters") return;
   const tower = state.selectedTower;
   if (!tower || tower.type !== "archer" || tower.level !== SPECIALIZATION_CHOICE_LEVEL) return;
   const cost = upgradeCost(tower);
@@ -91,12 +97,32 @@ function chooseSlingshooterPath() {
   state.gold -= cost;
   tower.spent += cost;
   tower.level++;
-  tower.specialization = "slingshooters";
+  tower.specialization = specialization;
   tower.volleyShotsRemaining = 0;
   tower.volleyTimer = 0;
-  burst(tower.x, tower.y, "#c79a58", 28);
-  showAnnouncement("Slingshooter Path unlocked — boulders now damage groups");
+  burst(tower.x, tower.y, elves ? elfArcherPath.trailColor : "#c79a58", 28);
+  showAnnouncement(elves ? "Elf Path unlocked — longbows reach farther" : "Slingshooter Path unlocked — boulders now damage groups");
   showInspectPanel(tower);
+  updateUI();
+}
+
+function elfHuntressCost(tower) {
+  return tower?.type === "archer" && tower.specialization === "elves" && tower.level === MAX_COMBAT_TOWER_LEVEL
+    ? elfHuntress.cost : null;
+}
+
+function upgradeElfHuntress() {
+  const tower = state.selectedTower;
+  const cost = elfHuntressCost(tower);
+  if (cost === null || state.gold < cost) return;
+  state.gold -= cost;
+  tower.spent += cost;
+  tower.specialization = "huntress";
+  tower.volleyShotsRemaining = 0;
+  tower.volleyTimer = 0;
+  tower.archerShotTimers = [0, 0, 0];
+  burst(tower.x, tower.y, elfHuntress.color, 26);
+  showAnnouncement("Elf Huntress unlocked — arrows pierce up to five enemies");
   updateUI();
 }
 

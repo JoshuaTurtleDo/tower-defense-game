@@ -538,6 +538,8 @@ class ThreeGraphics {
           const cast = tower.bookCast > 0 ? Math.sin(Math.PI * .5 * tower.bookCast / necronomicon.castDuration) : 0;
           const aim = (tower.bookAngle || 0) - tower.angle;
           this.animateSkeletonKnight(figure, progress, tower.attackSwing > 0, cast, aim);
+          figure.userData.cape.rotation.x = .04 + Math.sin(now * 2.2 + tower.col) * .045 + swing * .18;
+          figure.userData.cape.rotation.y = Math.sin(now * 1.7 + tower.row) * .035 - swing * .10;
         } else {
           figure.userData.leftArm.rotation.x = -.04;
           figure.userData.rightArm.rotation.x = -.05 - swing * 1.75;
@@ -859,7 +861,7 @@ class ThreeGraphics {
     }
     if (tower.type === "archer" && tower.specialization === "riflemen") this.buildRiflemanTower(group);
     else if (tower.type === "archer" && tower.specialization === "slingshooters") this.buildSlingshooterTower(group);
-    else if (tower.type === "archer") this.buildArcherTower(group);
+    else if (tower.type === "archer") this.buildArcherTower(group, tower.specialization);
     else if (tower.type === "mage") this.buildMageTower(group);
     else if (tower.type === "knight") this.buildPlayerKnight(group, tower.specialization, tower.necronomicon);
     else if (tower.type === "ballista") this.buildBallista(group, tower.specialization);
@@ -1014,14 +1016,8 @@ class ThreeGraphics {
     for (let index = 0; index < 5; index++) {
       mesh(new THREE.BoxGeometry(.013, .024, .012), bone, (index - 2) * .023, .941, .151, head);
     }
-    const helmet = new THREE.Group();
-    helmet.userData.armorPiece = "helmet";
-    head.add(helmet);
-    mesh(new THREE.SphereGeometry(.16, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), steel, 0, 1.052, -.005, helmet).scale.set(1, .82, 1);
-    mesh(new THREE.BoxGeometry(.302, .026, .075), edge, 0, 1.056, .075, helmet);
-    for (const side of [-1, 1]) {
-      mesh(new THREE.BoxGeometry(.026, .075, .13), steel, side * .139, 1.015, -.022, helmet);
-    }
+    const helmet = this.buildSkeletonCrestedHelmet(head);
+    const cape = this.buildSkeletonWizardCape(torso);
 
     // The first skeleton path grips a shared hilt. The book upgrade moves the left hand to its own rig.
     const rig = new THREE.Group();
@@ -1038,7 +1034,7 @@ class ThreeGraphics {
     bladeShape.lineTo(.055, .025);
     bladeShape.closePath();
     const blade = mesh(new THREE.ExtrudeGeometry(bladeShape, { depth: .033, bevelEnabled: true, bevelThickness: .005, bevelSize: .006, bevelSegments: 1, steps: 1 }), edge, 0, 0, -.0165, sword);
-    mesh(new THREE.BoxGeometry(.014, .65, .006), steel, 0, .39, .023, sword);
+    this.inlaySkeletonSwordRunes(sword);
     mesh(new THREE.BoxGeometry(.29, .036, .06), steel, 0, .015, 0, sword);
     mesh(new THREE.CylinderGeometry(.023, .023, .27, 6), this.mat.wood, 0, -.14, 0, sword);
     mesh(new THREE.OctahedronGeometry(.044, 0), steel, 0, -.29, 0, sword);
@@ -1058,7 +1054,7 @@ class ThreeGraphics {
       const elbow = mesh(new THREE.DodecahedronGeometry(.036, 0), bone, 0, 0, 0);
       return { shoulder, upper, forearm, elbow, hand: hands[index], side };
     });
-    Object.assign(knight.userData, { skeletonKnight: true, torso, head, helmet, sword, swordBlade: blade, twoHandedRig: rig, hands, arms });
+    Object.assign(knight.userData, { skeletonKnight: true, torso, head, helmet, cape, sword, swordBlade: blade, twoHandedRig: rig, hands, arms });
     if (hasNecronomicon) {
       sword.position.x = .32;
       const bookRig = new THREE.Group();
@@ -1070,6 +1066,160 @@ class ThreeGraphics {
     }
     this.animateSkeletonKnight(knight, 0, false);
     return knight;
+  }
+
+  buildSkeletonWizardCape(torso) {
+    const cape = new THREE.Group();
+    cape.position.set(0, .795, -.064);
+    torso.add(cape);
+    const cloth = color => new THREE.MeshStandardMaterial({ color, roughness: .96, flatShading: true, side: THREE.DoubleSide });
+    const trim = cloth(0xa58a50);
+    const panels = [cloth(0x39234f), cloth(0x50376d), cloth(0x60447b), trim];
+    const hem = [.035, -.006, .02, -.037, .006, -.026, .019, -.007, .029];
+    const capePoint = (across, down, backOffset = 0) => {
+      const width = .19 + .119 * down + .029 * Math.sin(down * Math.PI);
+      const jaggedEdge = hem[Math.round((across + 1) * 4)] * down ** 8;
+      return new THREE.Vector3(
+        across * width - .047 * down ** 2,
+        -.66 * down + jaggedEdge,
+        -.025 - .114 * down - .145 * down ** 2 + .065 * across ** 2 * down +
+          Math.cos(across * 3 * Math.PI) * (.009 + .018 * down) - backOffset
+      );
+    };
+    const columns = [-1, -.95, -.75, -.50, -.25, 0, .25, .5, .75, .95, 1];
+    const rows = [0, .18, .4, .61, .79, .965, 1];
+    const vertices = rows.flatMap(row => columns.flatMap(column => capePoint(column, row).toArray()));
+    const facesByMaterial = panels.map(() => []);
+    const drape = new THREE.BufferGeometry();
+    drape.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+    for (let row = 0; row < rows.length - 1; row++) {
+      for (let column = 0; column < columns.length - 1; column++) {
+        const current = row * columns.length + column;
+        const next = current + columns.length;
+        const border = column === 0 || column === columns.length - 2 || row === rows.length - 2;
+        facesByMaterial[border ? 3 : column % 3].push(current, next, current + 1, current + 1, next, next + 1);
+      }
+    }
+    let firstIndex = 0;
+    facesByMaterial.forEach((faces, materialIndex) => {
+      drape.addGroup(firstIndex, faces.length, materialIndex);
+      firstIndex += faces.length;
+    });
+    drape.setIndex(facesByMaterial.flat());
+    drape.computeVertexNormals();
+    this.mesh(drape, panels, 0, 0, 0, cape);
+
+    // Gold clasps at the collarbones and a crescent-and-stars motif on the back.
+    for (const side of [-1, 1]) {
+      const tab = this.mesh(new THREE.BoxGeometry(.073, .037, .115), panels[1], side * .144, .791, -.015, torso);
+      tab.rotation.y = side * .11;
+      this.mesh(new THREE.DodecahedronGeometry(.027, 0), trim, side * .144, .798, .047, torso);
+    }
+    const crescent = new THREE.Shape();
+    crescent.absarc(0, 0, .92, Math.PI * .30, Math.PI * 1.68, false);
+    crescent.quadraticCurveTo(-.66, 0, Math.cos(Math.PI * .30) * .92, Math.sin(Math.PI * .30) * .92);
+    const motif = new THREE.ShapeGeometry(crescent, 12);
+    const stitches = motif.getAttribute("position");
+    for (let index = 0; index < stitches.count; index++) {
+      const point = capePoint(stitches.getX(index) * .29, .48 - stitches.getY(index) * .125, .027);
+      stitches.setXYZ(index, point.x, point.y, point.z);
+    }
+    motif.computeVertexNormals();
+    this.mesh(motif, trim, 0, 0, 0, cape).castShadow = false;
+    for (const [across, down, size] of [[.20, .425, .018], [.36, .56, .012], [-.40, .62, .012]]) {
+      const point = capePoint(across, down, .022);
+      const star = this.mesh(new THREE.PlaneGeometry(size, size), trim, point.x, point.y, point.z, cape);
+      star.rotation.z = Math.PI / 4;
+      star.castShadow = false;
+    }
+    return cape;
+  }
+
+  inlaySkeletonSwordRunes(sword) {
+    const channel = new THREE.MeshStandardMaterial({ color: 0x344b41, roughness: .61, metalness: .35 });
+    const jade = new THREE.MeshStandardMaterial({ color: 0xa7d673, roughness: .58, side: THREE.DoubleSide });
+    const glyphs = [
+      [[0, 0, 1, 2], [1, 2, 2, 0], [0, 1, 2, 1]],
+      [[0, 0, 0, 2], [0, 2, 2, 2], [2, 2, 0, 1], [0, 1, 2, 0]],
+      [[0, 2, 2, 0], [2, 2, 0, 0], [1, 0, 1, 2]],
+      [[0, 0, 0, 2], [0, 2, 2, 1], [2, 1, 0, 1]],
+      [[1, 0, 1, 2], [1, 2, 0, 1], [1, 2, 2, 1]]
+    ];
+    for (const face of [-1, 1]) {
+      // The beveled blade extends beyond its nominal .0165 half-thickness.
+      this.mesh(new THREE.BoxGeometry(.072, .66, .003), channel, 0, .40, face * .023, sword);
+      const marks = [];
+      glyphs.forEach((glyph, index) => {
+        const height = .171 + index * .105;
+        for (const [x1, y1, x2, y2] of glyph) {
+          const start = new THREE.Vector2((x1 - 1) * .023 * face, height + y1 * .026);
+          const end = new THREE.Vector2((x2 - 1) * .023 * face, height + y2 * .026);
+          const direction = end.clone().sub(start).normalize();
+          const normal = new THREE.Vector2(-direction.y, direction.x).multiplyScalar(.004);
+          const a = start.clone().sub(normal);
+          const b = end.clone().sub(normal);
+          const c = end.add(normal);
+          const d = start.add(normal);
+          for (const point of [a, b, c, a, c, d]) marks.push(point.x, point.y, face * .0251);
+        }
+      });
+      const etching = new THREE.BufferGeometry();
+      etching.setAttribute("position", new THREE.Float32BufferAttribute(marks, 3));
+      etching.computeVertexNormals();
+      this.mesh(etching, jade, 0, 0, 0, sword).castShadow = false;
+    }
+  }
+
+  buildSkeletonCrestedHelmet(head) {
+    const helmet = new THREE.Group();
+    helmet.userData.armorPiece = "helmet";
+    head.add(helmet);
+    const bronze = new THREE.MeshStandardMaterial({ color: 0x99713e, roughness: .48, metalness: .48, flatShading: true });
+    const trim = new THREE.MeshStandardMaterial({ color: 0xc8a05d, roughness: .42, metalness: .55, flatShading: true });
+    const hair = new THREE.MeshStandardMaterial({ color: 0xbd2027, roughness: .91, flatShading: true });
+    const deepRed = new THREE.MeshStandardMaterial({ color: 0x7a121e, roughness: .93, flatShading: true });
+    const brightRed = new THREE.MeshStandardMaterial({ color: 0xe13735, roughness: .92, flatShading: true });
+    const fit = (geometry, material, x, y, z) => this.mesh(geometry, material, x, y, z, helmet);
+
+    // The bronze dome and cheek guards frame the face without covering the sockets or jaw.
+    fit(new THREE.SphereGeometry(.161, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), bronze, 0, 1.059, -.008).scale.set(1, .76, 1.06);
+    const brow = fit(new THREE.TorusGeometry(.153, .014, 5, 14), trim, 0, 1.052, -.007);
+    brow.rotation.x = Math.PI / 2;
+    brow.scale.y = 1.07;
+    fit(new THREE.BoxGeometry(.22, .024, .092), bronze, 0, 1.032, -.127);
+    for (const side of [-1, 1]) {
+      const cheek = new THREE.Shape();
+      for (const [index, [x, y]] of [[.113, 1.047], [.163, 1.055], [.163, .99], [.135, .936], [.102, .955], [.114, .991]].entries()) {
+        if (index === 0) cheek.moveTo(x * side, y);
+        else cheek.lineTo(x * side, y);
+      }
+      cheek.closePath();
+      fit(new THREE.ExtrudeGeometry(cheek, { depth: .036, bevelEnabled: true, bevelThickness: .004, bevelSize: .004, bevelSegments: 1, steps: 1 }), bronze, 0, 0, .073);
+      fit(new THREE.DodecahedronGeometry(.013, 0), trim, side * .137, 1.016, .118);
+    }
+
+    // The fore-and-aft ridge gives the red horsehair a clear mohawk silhouette from ground level.
+    const spine = fit(new THREE.BoxGeometry(.079, .035, .235), trim, 0, 1.156, -.024);
+    spine.rotation.x = -.035;
+    const top = [[-.205, 1.192], [-.205, 1.286], [-.164, 1.345], [-.104, 1.388], [-.027, 1.414], [.052, 1.419], [.122, 1.395], [.188, 1.355], [.201, 1.293]];
+    const base = [[-.177, 1.12], [-.133, 1.146], [-.068, 1.177], [.007, 1.182], [.082, 1.166], [.145, 1.138]];
+    const crestShape = new THREE.Shape();
+    crestShape.moveTo(...top[0]);
+    for (const point of top.slice(1)) crestShape.lineTo(...point);
+    for (const point of [...base].reverse()) crestShape.lineTo(...point);
+    crestShape.closePath();
+    const crestWidth = .063;
+    const crest = fit(new THREE.ExtrudeGeometry(crestShape, { depth: crestWidth, bevelEnabled: true, bevelThickness: .005, bevelSize: .005, bevelSegments: 1, steps: 1 }), [hair, deepRed], crestWidth / 2, 0, 0);
+    crest.rotation.y = -Math.PI / 2;
+    for (const side of [-1, 1]) {
+      const x = side * (crestWidth / 2 + .004);
+      for (let index = 0; index < base.length; index++) {
+        const [rootZ, rootY] = base[index];
+        const [tipZ, tipY] = top[index + 2];
+        this.addBone(helmet, new THREE.Vector3(x, rootY + .016, rootZ + .006), new THREE.Vector3(x, tipY - .016, tipZ), .0045, index % 2 ? deepRed : brightRed);
+      }
+    }
+    return helmet;
   }
 
   buildNecronomicon(parent) {
@@ -1290,42 +1440,63 @@ class ThreeGraphics {
     return grassMound;
   }
 
-  buildArcherTower(group) {
+  buildArcherTower(group, specialization) {
+    const huntress = specialization === "huntress";
+    const elves = huntress || specialization === "elves";
     const grassMound = this.buildArcherHill(group);
     const squad = new THREE.Group();
     group.add(squad);
     const skin = new THREE.MeshStandardMaterial({ color: 0xc89a73, roughness: .9, flatShading: true });
-    const royalBlue = new THREE.MeshStandardMaterial({ color: 0x315f7d, roughness: .76, flatShading: true });
-    const formation = [[-.48, -.12], [0, .2], [.48, -.12]];
+    const tunic = new THREE.MeshStandardMaterial({ color: elves ? 0x3e785e : 0x315f7d, roughness: .76, flatShading: true });
+    const elfCloak = elves ? new THREE.MeshStandardMaterial({ color: 0x3c6551, roughness: .93, flatShading: true }) : null;
+    const bowWood = huntress ? this.mat.wood : elves ? new THREE.MeshStandardMaterial({ color: 0xc4a36a, roughness: .78, flatShading: true }) : this.mat.lightWood;
+    const formation = huntress ? [[0, .05]] : [[-.48, -.12], [0, .2], [.48, -.12]];
     const archers = formation.map(([x, z], index) => {
       const unit = new THREE.Group();
       unit.position.set(x, .28, z);
-      unit.scale.setScalar(1.14);
+      unit.scale.setScalar(huntress ? 1.38 : 1.14);
       squad.add(unit);
 
       const body = new THREE.Group();
       unit.add(body);
-      this.mesh(new THREE.CylinderGeometry(.105, .15, .36, 8), royalBlue, 0, .36, 0, body);
+      this.mesh(new THREE.CylinderGeometry(.105, .15, .36, 8), tunic, 0, .36, 0, body);
       this.mesh(new THREE.BoxGeometry(.22, .055, .18), this.mat.goldDark, 0, .39, 0, body);
       this.mesh(new THREE.BoxGeometry(.1, .12, .035), this.mat.gold, 0, .42, .145, body).rotation.z = Math.PI / 4;
-      const cape = this.mesh(new THREE.BoxGeometry(.23, .34, .035), index === 1 ? this.mat.roofRed : this.mat.darkRed, 0, .37, -.12, body);
-      cape.rotation.x = -.08;
+      if (huntress) this.buildHuntressCloak(body);
+      else {
+        const cape = this.mesh(new THREE.BoxGeometry(.23, .34, .035), elfCloak || (index === 1 ? this.mat.roofRed : this.mat.darkRed), 0, .37, -.12, body);
+        cape.rotation.x = -.08;
+      }
 
       const head = new THREE.Group();
       head.position.set(0, .64, .01);
       body.add(head);
       this.mesh(new THREE.SphereGeometry(.105, 10, 7), skin, 0, 0, 0, head);
       this.addEyes(head, .038, .018, .095, .013, 0x252015);
-      this.mesh(new THREE.ConeGeometry(.145, .22, 7), index === 1 ? this.mat.roofRed : this.mat.leafMid, 0, .17, -.015, head);
-      this.mesh(new THREE.CylinderGeometry(.15, .15, .035, 8), this.mat.goldDark, 0, .08, 0, head);
+      if (huntress) {
+        this.mesh(new THREE.SphereGeometry(.139, 9, 6, Math.PI, Math.PI), this.mat.leafMid, 0, .026, .017, head).scale.y = 1.14;
+        this.mesh(new THREE.TorusGeometry(.112, .018, 4, 10), this.mat.leafMid, 0, .025, .069, head).scale.y = 1.11;
+        const crown = this.mesh(new THREE.ConeGeometry(.112, .139, 5), this.mat.leafMid, 0, .128, -.055, head);
+        crown.rotation.x = -.42;
+        this.mesh(new THREE.BoxGeometry(.12, .035, .085), this.mat.leaf, 0, -.075, .033, head);
+      } else {
+        this.mesh(new THREE.ConeGeometry(.145, .22, 7), elves ? this.mat.leaf : index === 1 ? this.mat.roofRed : this.mat.leafMid, 0, .17, -.015, head);
+        this.mesh(new THREE.CylinderGeometry(.15, .15, .035, 8), this.mat.goldDark, 0, .08, 0, head);
+      }
+      if (elves && !huntress) {
+        for (const side of [-1, 1]) {
+          const ear = this.mesh(new THREE.ConeGeometry(.031, .108, 4), skin, side * .111, .029, .012, head);
+          ear.rotation.z = -side * 1.02;
+        }
+      }
 
       const leftLeg = this.addJointedLimb(body, -.075, .2, 0, .25, .04, this.mat.darkStone);
       const rightLeg = this.addJointedLimb(body, .075, .2, 0, .25, .04, this.mat.darkStone);
       this.mesh(new THREE.BoxGeometry(.09, .055, .15), this.mat.wood, 0, -.24, .035, leftLeg);
       this.mesh(new THREE.BoxGeometry(.09, .055, .15), this.mat.wood, 0, -.24, .035, rightLeg);
 
-      const bowArm = this.addJointedLimb(body, -.15, .53, .02, .31, .04, royalBlue);
-      const drawArm = this.addJointedLimb(body, .15, .53, .02, .31, .04, royalBlue);
+      const bowArm = this.addJointedLimb(body, -.15, .53, .02, .31, .04, tunic);
+      const drawArm = this.addJointedLimb(body, .15, .53, .02, .31, .04, tunic);
       bowArm.rotation.x = -.72;
       bowArm.rotation.z = -.12;
       drawArm.rotation.x = -.72;
@@ -1337,13 +1508,23 @@ class ThreeGraphics {
       bow.position.set(0, -.3, .065);
       bowArm.add(bow);
       this.mesh(new THREE.CylinderGeometry(.026, .026, .14, 6), this.mat.wood, 0, 0, 0, bow);
-      this.addBone(bow, new THREE.Vector3(0, .055, 0), new THREE.Vector3(-.085, .18, 0), .018, this.mat.lightWood);
-      this.addBone(bow, new THREE.Vector3(-.085, .18, 0), new THREE.Vector3(-.025, .32, 0), .016, this.mat.lightWood);
-      this.addBone(bow, new THREE.Vector3(0, -.055, 0), new THREE.Vector3(-.085, -.18, 0), .018, this.mat.lightWood);
-      this.addBone(bow, new THREE.Vector3(-.085, -.18, 0), new THREE.Vector3(-.025, -.32, 0), .016, this.mat.lightWood);
+      this.addBone(bow, new THREE.Vector3(0, .055, 0), new THREE.Vector3(-.085, .18, 0), .018, bowWood);
+      this.addBone(bow, new THREE.Vector3(-.085, .18, 0), new THREE.Vector3(-.025, .32, 0), .016, bowWood);
+      this.addBone(bow, new THREE.Vector3(0, -.055, 0), new THREE.Vector3(-.085, -.18, 0), .018, bowWood);
+      this.addBone(bow, new THREE.Vector3(-.085, -.18, 0), new THREE.Vector3(-.025, -.32, 0), .016, bowWood);
       this.addBone(bow, new THREE.Vector3(-.025, .32, .008), new THREE.Vector3(0, 0, .008), .006, this.mat.bone);
       this.addBone(bow, new THREE.Vector3(0, 0, .008), new THREE.Vector3(-.025, -.32, .008), .006, this.mat.bone);
-      const arrow = this.mesh(new THREE.CylinderGeometry(.009, .009, .34, 5), this.mat.goldLight, 0, -.28, .16, drawArm);
+      if (huntress) {
+        bow.scale.set(1.55, 1.57, 1);
+        for (const side of [-1, 1]) {
+          this.addBone(bow, new THREE.Vector3(0, side * .067, .014), new THREE.Vector3(-.079, side * .18, .014), .009, this.mat.lightWood);
+          this.addBone(bow, new THREE.Vector3(-.079, side * .18, .014), new THREE.Vector3(-.032, side * .295, .014), .008, this.mat.lightWood);
+          const leaf = this.mesh(this.huntressLeafGeometry(), this.mat.leafLight, -.080, side * .206, .024, bow);
+          leaf.scale.setScalar(.61);
+          leaf.rotation.z = side * .57;
+        }
+      } else if (elves) bow.scale.set(1.12, elfArcherPath.bowHeightMultiplier, 1);
+      const arrow = this.mesh(new THREE.CylinderGeometry(huntress ? .014 : .009, huntress ? .014 : .009, huntress ? .52 : .34, 5), huntress ? this.mat.leafLight : this.mat.goldLight, 0, -.28, .16, drawArm);
       arrow.rotation.x = Math.PI / 2;
       this.mesh(new THREE.CylinderGeometry(.065, .075, .28, 7), this.mat.wood, .12, .42, -.14, body).rotation.z = -.18;
       for (const offset of [-.035, .035]) {
@@ -1351,11 +1532,41 @@ class ThreeGraphics {
         spareArrow.rotation.z = -.18;
       }
 
-      return { unit, body, bowArm, drawArm, arrow, baseY: unit.position.y };
+      return { unit, body, bowArm, drawArm, bow, arrow, baseY: unit.position.y };
     });
     group.userData.archerSquad = squad;
     group.userData.archers = archers;
     group.userData.archerHill = grassMound;
+  }
+
+  buildHuntressCloak(body) {
+    const cloak = new THREE.BufferGeometry();
+    cloak.setAttribute("position", new THREE.Float32BufferAttribute([
+      -.13, .56, -.04, 0, .58, -.117, .13, .56, -.04,
+      -.182, .36, -.092, 0, .37, -.202, .182, .36, -.092,
+      -.23, .105, -.155, -.027, .075, -.29, .22, .127, -.155
+    ], 3));
+    cloak.setIndex([0, 3, 1, 1, 3, 4, 1, 4, 2, 2, 4, 5, 3, 6, 4, 4, 6, 7, 4, 7, 5, 5, 7, 8]);
+    cloak.computeVertexNormals();
+    const green = new THREE.MeshStandardMaterial({ color: 0x235e3a, side: THREE.DoubleSide, roughness: .92, flatShading: true });
+    this.mesh(cloak, green, 0, 0, 0, body).userData.huntressCloak = true;
+    for (const side of [-1, 1]) {
+      this.addBone(body, new THREE.Vector3(side * .125, .556, -.026), new THREE.Vector3(side * .077, .51, .11), .019, this.mat.leafMid);
+      this.mesh(new THREE.DodecahedronGeometry(.024, 0), this.mat.goldLight, side * .077, .51, .11, body);
+    }
+  }
+
+  huntressLeafGeometry() {
+    if (!this.huntressLeafShape) {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute([
+        0, -.045, 0, -.025, -.008, 0, -.02, .024, 0, 0, .056, 0, .025, .013, 0, 0, .012, .012
+      ], 3));
+      geometry.setIndex([0, 1, 5, 1, 2, 5, 2, 3, 5, 3, 4, 5, 4, 0, 5]);
+      geometry.computeVertexNormals();
+      this.huntressLeafShape = geometry;
+    }
+    return this.huntressLeafShape;
   }
 
   buildRiflemanTower(group) {
@@ -3870,6 +4081,49 @@ class ThreeGraphics {
     sprite.userData.texture.needsUpdate = true;
   }
 
+  addElfArrowTrail(arrow) {
+    if (!this.elfArrowTrailRibbon) {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.Float32BufferAttribute([
+        -.027, 0, -.085, .027, 0, -.085,
+        -.019, 0, -.23, .019, 0, -.23,
+        0, 0, -.51
+      ], 3));
+      const { r, g, b } = new THREE.Color(elfArcherPath.trailColor);
+      geometry.setAttribute("color", new THREE.Float32BufferAttribute([.56, .56, .30, .30, 0].flatMap(alpha => [r, g, b, alpha]), 4));
+      geometry.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]);
+      const material = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+      this.elfArrowTrailRibbon = new THREE.Mesh(geometry, material);
+    }
+    const ribbon = this.elfArrowTrailRibbon.clone();
+    const cross = ribbon.clone();
+    cross.rotation.z = Math.PI / 2;
+    arrow.add(ribbon, cross);
+    arrow.userData.elfTrail = ribbon;
+  }
+
+  buildHuntressArrow(object) {
+    if (!this.huntressArrowMaterials) {
+      this.huntressArrowMaterials = {
+        shaft: new THREE.MeshStandardMaterial({ color: 0x7e6638, roughness: .62 }),
+        tip: new THREE.MeshBasicMaterial({ color: 0xb6ed88 }),
+        leaves: [0xa2e279, 0x65cb63, 0x76c87a].map((color, index) => new THREE.MeshBasicMaterial({
+          color, side: THREE.DoubleSide, transparent: true, opacity: [.92, .68, .43][index], depthWrite: false
+        }))
+      };
+    }
+    const { shaft, tip, leaves } = this.huntressArrowMaterials;
+    this.mesh(new THREE.CylinderGeometry(.018, .018, .46, 6), shaft, 0, 0, 0, object).rotation.x = Math.PI / 2;
+    this.mesh(new THREE.ConeGeometry(.058, .18, 4), tip, 0, 0, .307, object).rotation.x = Math.PI / 2;
+    object.userData.huntressLeaves = Array.from({ length: 7 }, (_, index) => {
+      const side = index % 2 === 0 ? 1 : -1;
+      const leaf = this.mesh(this.huntressLeafGeometry(), leaves[Math.floor(index * 3 / 7)], side * (.027 + index * .011), .023 * Math.sin(index * 2), -.18 - index * .095, object);
+      leaf.castShadow = leaf.receiveShadow = false;
+      leaf.scale.setScalar(1.1 - index * .08);
+      return leaf;
+    });
+  }
+
   syncProjectiles(projectiles) {
     this.removeMissing(this.projectileMeshes, projectiles);
     for (const projectile of projectiles) {
@@ -3958,6 +4212,8 @@ class ThreeGraphics {
           object.userData.shell = shell;
           const randomSpin = () => (Math.random() * .12 + .075) * (Math.random() < .5 ? -1 : 1);
           object.userData.spin = new THREE.Vector3(randomSpin(), randomSpin(), randomSpin());
+        } else if (projectile.variant === "huntressArrow") {
+          this.buildHuntressArrow(object);
         } else if (projectile.variant === "necronomiconHex") {
           const green = new THREE.MeshBasicMaterial({ color: projectile.color });
           const pale = new THREE.MeshBasicMaterial({ color: 0x9ce761 });
@@ -4040,9 +4296,11 @@ class ThreeGraphics {
           const head = this.mesh(new THREE.ConeGeometry(bolt ? .065 : .024, bolt ? .16 : .07, 5), this.mat.goldLight, 0, 0, shaftLength / 2 + (bolt ? .07 : .03), object);
           head.rotation.x = Math.PI / 2;
           for (const x of [-1, 1]) {
-            const fletching = this.mesh(new THREE.BoxGeometry(bolt ? .11 : .045, .014, bolt ? .11 : .05), this.mat.roofRed, x * (bolt ? .035 : .016), 0, -shaftLength / 2, object);
+            const plume = projectile.variant === "elfArrow" ? this.mat.leafLight : this.mat.roofRed;
+            const fletching = this.mesh(new THREE.BoxGeometry(bolt ? .11 : .045, .014, bolt ? .11 : .05), plume, x * (bolt ? .035 : .016), 0, -shaftLength / 2, object);
             fletching.rotation.z = x * .5;
           }
+          if (projectile.variant === "elfArrow") this.addElfArrowTrail(object);
           if (flamingBolt) {
             const outerMaterial = new THREE.MeshBasicMaterial({ color: 0xff5b20, transparent: true, opacity: .82, depthWrite: false, toneMapped: false });
             const innerMaterial = new THREE.MeshBasicMaterial({ color: 0xffdf63, transparent: true, opacity: .95, depthWrite: false, toneMapped: false });
@@ -4071,7 +4329,15 @@ class ThreeGraphics {
         object.rotation.z += .04;
         object.rotation.x += .06;
       }
-      if (projectile.variant === "necronomiconHex" && projectile.target) {
+      if (projectile.variant === "huntressArrow") {
+        object.position.y = .55;
+        object.rotation.y = Math.atan2(projectile.directionX, projectile.directionY);
+        const now = performance.now() * .008;
+        object.userData.huntressLeaves.forEach((leaf, index) => {
+          leaf.rotation.y = now + index * 1.6;
+          leaf.rotation.z = Math.sin(now * .6 + index * 1.9) * .8;
+        });
+      } else if (projectile.variant === "necronomiconHex" && projectile.target) {
         const target = this.worldFromGame(projectile.target.x, projectile.target.y);
         object.position.y = .38;
         object.rotation.y = Math.atan2(target.x - p.x, target.z - p.z);

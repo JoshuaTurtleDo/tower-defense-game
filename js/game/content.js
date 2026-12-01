@@ -17,6 +17,12 @@ const towerTypes = {
   mine: { name: "Gold Mine", cost: 150, range: 0, damage: 0, damageType: "economy", cooldown: 1, projectileSpeed: 0, color: "#e2b84f", splash: 0, emblem: "⚒", className: "mine-emblem" }
 };
 
+const elfArcherPath = { rangeMultiplier: 1.18, bowHeightMultiplier: 1.24, trailColor: "#70cfb2" };
+const elfHuntress = {
+  cost: 900, damageMultiplier: 1.8, cooldownMultiplier: 1.15, projectileSpeed: 440,
+  maxHits: 5, hitRadius: 16, launchDistance: 12, color: "#8ddc68"
+};
+
 const knightPaths = {
   runeblade: { name: "Runeblade Knight", magicDamageRatio: .5 },
   swordthrower: { name: "Swordthrower", range: CELL * 3, projectileSpeed: 560 },
@@ -26,7 +32,7 @@ const knightPaths = {
 
 // Permanent level-five cannon choices; values precede relic/castle bonuses.
 const necronomicon = {
-  cost: 1050, damageRatio: .32, rangeMultiplier: 1.5, cooldownMultiplier: 3,
+  cost: 1050, rangeMultiplier: 1.5, cooldownMultiplier: 3,
   duration: 3, tickInterval: .5, castDuration: .48, projectileSpeed: 420, color: "#82e451"
 };
 
